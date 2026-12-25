@@ -21,6 +21,10 @@ The Publish website page writes a folder of plain files, `public-site`, that any
 
 `tracker/public_test.go` puts a marker in each place an owner can type and checks that it never reaches the files.
 
+## AI use
+
+The AI use page lists what the AI was used for, by stage and by planning, execution or review. Amounts are rough estimates at pay-per-use prices, kept apart from what the owner really paid. Every entry is private until the owner shows it, and the "Leave out every price" setting removes the amounts from the website too.
+
 ## The chat record
 
 The tracker can hold a copy of the planning chat and publish the parts its owner approves.

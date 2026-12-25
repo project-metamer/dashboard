@@ -1,5 +1,5 @@
 // The whole page is drawn from one document, fetched from the Go side.
-import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry } from "./shared.js";
+import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry, phases, stageName, aiTable, aiTotal, aiLine, aiMeaning } from "./shared.js";
 
 const inApp = /wails/.test(location.href);
 let doc, page = "now", stageId = null, asking = null, toast = null, scene = 0;
@@ -59,8 +59,8 @@ function lineForm(id, label, button, submit) {
     l, h("div.inline-form", input, h("button", { type: "submit" }, button)));
 }
 // Says whether viewers see something, and changes it.
-const sharing = (id, on, what) => h("div.row.by", h("span", `${what ? what + ": " : ""}${on ? "On the website." : "Private."}`),
-  h("button.quiet", { onclick: () => op({ op: "public", id, on: !on }, on ? "Now private." : "It will show the next time you publish.") }, on ? "Make it private" : "Show it publicly"));
+const sharing = (id, on, what, more) => h("div.row.by", h("span", `${what ? what + ": " : ""}${on ? "On the website." : "Private."}`),
+  h("button.quiet", { onclick: () => op({ op: "public", id, on: !on }, on ? "Now private." : "It will show the next time you publish.") }, on ? "Make it private" : "Show it publicly"), more);
 const warn = t => t && h("div.warn", h("b", "Stop and read"), t);
 const claudeTag = x => x.who === "claude" && h("span.tag", "Claude (AI) does this");
 
@@ -205,6 +205,41 @@ function notesPage() {
       doc.history.length ? h("ul.list", doc.history.slice(-60).reverse().map(e => h("li", h("p", e.text), h("p.by", when(e.at))))) : h("p.soft", "Finished steps, results and decisions show up here by themselves.")))];
 }
 
+// ---------- AI use ----------
+function choose(id, label, list, first) {
+  if (!drafts.has(id)) drafts.set(id, first);
+  return h("div", h("label", { for: id }, label), h("select", { id, onchange: e => drafts.set(id, e.target.value) }, list.map(([v, t]) => h("option", { value: v, selected: drafts.get(id) === String(v) }, t))));
+}
+function aiPage() {
+  const { uses, paid } = doc.ai, shown = uses.filter(u => u.public).length;
+  const remove = x => h("button.quiet", { onclick: () => op({ op: "ai.delete", id: x.id }, "Removed.") }, "Remove");
+  const add = async e => {
+    e.preventDefault();
+    if (take("aitext") && await op({ op: "ai.add", text: take("aitext"), stage: +drafts.get("aistage"), value: drafts.get("aiphase"), size: drafts.get("aisize") }, "Added. It is private.")) { drafts.delete("aitext"); draw(); $("aitext").focus(); }
+  };
+  const pay = async e => {
+    e.preventDefault();
+    if (take("paytext") && take("payamount") && await op({ op: "ai.paid", text: take("paytext"), paid: +take("payamount") }, "Added. It is private.")) { drafts.delete("paytext"); drafts.delete("payamount"); draw(); }
+  };
+  return [h("div.head", h("h1.num", uses.length ? `AI use so far: about ${aiTotal(uses)}` : "AI use"), h("p", aiMeaning)),
+    h("div.first", aiTable(doc, uses)),
+    h("div.two",
+      h("section.stack", h("h2", "Add AI use"),
+        h("form.aside-form", { onsubmit: add }, h("div", text("aitext", "What was it for?")),
+          choose("aistage", "Which stage?", [[0, "Whole project"], ...doc.stages.map(s => [s.id, stageName(doc, s.id)])], String(current(doc)?.id || 0)),
+          choose("aiphase", "What kind of work?", phases, "planning"),
+          choose("aisize", "How big was it?", [["small", "Small: a few questions, under $1"], ["medium", "Medium: one job, $1 to $5"], ["large", "Large: a long job, $5 to $15"], ["unsure", "Not sure"]], "medium"),
+          h("div", h("button.main", { type: "submit" }, "Add it"))),
+        h("h2", "What you really paid"), h("p.soft", "A monthly plan or a bill goes here. It is kept apart from the estimates."),
+        h("form.aside-form", { onsubmit: pay }, h("div", text("paytext", "What was it? For example, Claude plan, December")), h("div", text("payamount", "Amount in dollars", "input", { type: "number", min: 0, step: .01 })), h("div", h("button", { type: "submit" }, "Add it"))),
+        paid.length > 0 && h("p.num", h("b", `${money(paid.reduce((n, p) => n + p.amount, 0))} paid so far`)),
+        paid.length > 0 && h("ul.list", paid.map(p => h("li", h("h3", `${p.text}: ${money(p.amount)}`), h("p.by", day(p.date) + "."), sharing(p.id, p.public, "", remove(p)))))),
+      h("section.stack", h("h2", `Entries: ${uses.length}`),
+        uses.length > 0 && h("div.row", h("span", shown === uses.length ? "All of them are on the website." : shown ? `${shown} of ${uses.length} are on the website.` : "All private."),
+          h("button", { onclick: () => op({ op: "public", id: "ai-all", on: shown < uses.length }, shown < uses.length ? "They will show the next time you publish." : "Now private.") }, shown < uses.length ? "Show them all publicly" : "Make them all private")),
+        h("ul.list", uses.map(u => h("li", aiLine(doc, u), sharing(u.id, u.public, "", remove(u))))))) ];
+}
+
 // ---------- Publish ----------
 const PREVIEW = "http://127.0.0.1:5890/preview/";
 const openOutside = url => e => { if (inApp) { e.preventDefault(); fetch("/app/open?url=" + encodeURIComponent(url), { method: "POST" }); } };
@@ -247,7 +282,7 @@ function publicPage() {
       h("div.stack", h("h2", `Private decisions and questions: ${hidden.length}`),
         hidden.length ? h("ul.list", hidden.map(x => h("li", h("h3", x.text), sharing(x.id, false)))) : h("p.soft", "Everything on the Decisions page is public. New ones start private."))),
     h("section.stack", h("h2", "Never published"),
-      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`, "Chat messages you have not approved, and the words you hold back"].map(t => h("li", t)))))];
+      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`, "Chat messages you have not approved, and the words you hold back", "AI use you have not chosen to show"].map(t => h("li", t)))))];
 }
 
 // ---------- Chat record ----------
@@ -366,7 +401,7 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- drawing ----------
-const pages = { now: ["Now", nowPage], stages: ["Stages", stagesPage], parts: ["Parts", partsPage], decisions: ["Decisions", decisionsPage], notes: ["Notes", notesPage], chat: ["Chat record", chatPage], public: ["Publish website", publicPage], settings: ["Settings", settingsPage] };
+const pages = { now: ["Now", nowPage], stages: ["Stages", stagesPage], parts: ["Parts", partsPage], decisions: ["Decisions", decisionsPage], notes: ["Notes", notesPage], ai: ["AI use", aiPage], chat: ["Chat record", chatPage], public: ["Publish website", publicPage], settings: ["Settings", settingsPage] };
 function drawToast() {
   $("toast").replaceChildren(...(toast ? [h("div", h("span", toast.text), toast.undo && h("button", { onclick: () => op({ op: "undo" }, "Undone.") }, "Undo"), h("button.quiet", { onclick: () => { toast = null; drawToast(); } }, "Close"))] : []));
 }

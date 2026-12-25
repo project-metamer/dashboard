@@ -85,3 +85,30 @@ export function bars(doc) {
     return h("div.bar-row", h("div", `${s.id}. ${s.title}`), h("div.track", plan, h("span.num", paid(s) ? `${money(paid(s))} of ${money(s.budget)}` : money(s.budget))));
   }))];
 }
+
+// ---------- AI use ----------
+export const phases = [["planning", "Planning"], ["execution", "Execution"], ["review", "Review"]];
+const near = n => n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
+export const estimate = (low, high) => near(low) === near(high) ? money(near(high)) : near(low) === 0 ? `under ${money(near(high))}` : `${money(near(low))} to ${money(near(high))}`;
+const sum = list => ({ low: list.reduce((n, u) => n + u.low, 0), high: list.reduce((n, u) => n + u.high, 0) });
+const priced = u => u.high != null;
+export const stageName = (doc, id) => id ? `${id}. ${doc.stages.find(s => s.id === id)?.title || "Stage"}` : "Whole project";
+export function aiTotal(uses) {
+  const t = sum(uses.filter(priced));
+  return estimate(t.low, t.high);
+}
+// Stages down the side, kind of work across the top.
+export function aiTable(doc, uses) {
+  const known = uses.filter(priced), missing = uses.length - known.length;
+  const cell = list => { const t = sum(list); return list.length ? estimate(t.low, t.high) : ""; };
+  const rows = [0, ...doc.stages.map(s => s.id)].map(id => ({ id, list: known.filter(u => u.stage === id) }));
+  const top = Math.max(...rows.map(r => sum(r.list).high), 1);
+  const bar = list => { const b = h("div.use"); b.style.width = sum(list).high / top * 100 + "%"; return b; };
+  return [h("div.scroll", h("table.ai", h("thead", h("tr", h("th", "Where it went"), phases.map(([, t]) => h("th.n", t)), h("th.n", "Total"), h("th", h("span.away", "Compared")))),
+    h("tbody", rows.map(r => h("tr", h("th", { scope: "row" }, stageName(doc, r.id)), phases.map(([p]) => h("td.n.num", cell(r.list.filter(u => u.phase === p)))), h("td.n.num", h("b", cell(r.list) || "None yet")), h("td.span", r.list.length > 0 && bar(r.list))))),
+    h("tfoot", h("tr", h("th", { scope: "row" }, "All"), phases.map(([p]) => h("td.n.num", cell(known.filter(u => u.phase === p)) || "None yet")), h("td.n.num", h("b", cell(known) || "None yet")), h("td"))))),
+    missing > 0 && h("p.soft", `${missing} ${missing === 1 ? "entry has" : "entries have"} no estimate and ${missing === 1 ? "is" : "are"} not counted.`)];
+}
+export const aiLine = (doc, u) => [h("h3", u.text), h("p", [stageName(doc, u.stage), phases.find(p => p[0] === u.phase)?.[1], priced(u) && (u.low < .05 ? `Under ${money(near(u.high))}` : `About ${estimate(u.low, u.high)}`)].filter(Boolean).join(". ") + "."),
+  h("p.by", [u.date && day(u.date), u.how && `${u.how}, by ${u.by === "Claude" ? "Claude (AI)" : u.by}`].filter(Boolean).join(". ") + ".")];
+export const aiMeaning = "Rough estimates of what this work would cost at pay-per-use prices. They are not a bill.";

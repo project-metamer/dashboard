@@ -27,6 +27,7 @@ type publicDoc struct {
 	Stages    []publicStage    `json:"stages"`
 	Decisions []publicDecision `json:"decisions"`
 	Questions []publicQuestion `json:"questions"`
+	AI        *publicAI        `json:"ai,omitempty"`
 	// Chat says the chat record has something to show.
 	Chat bool `json:"chat,omitempty"`
 }
@@ -170,6 +171,7 @@ func public(d *Doc, now time.Time) publicDoc {
 			out.Questions = append(out.Questions, publicQuestion{Text: t, Detail: text(q.Detail)})
 		}
 	}
+	out.AI = d.AI.public(prices, text)
 	return out
 }
 

@@ -3,6 +3,7 @@ package tracker
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -16,6 +17,7 @@ type Op struct {
 	Text  string    `json:"text"`
 	Why   string    `json:"why"`
 	Value string    `json:"value"`
+	Size  string    `json:"size"`
 	On    bool      `json:"on"`
 	Paid  *float64  `json:"paid"`
 	Set   *Settings `json:"set"`
@@ -206,8 +208,35 @@ func apply(d *Doc, o Op, now time.Time) error {
 		}
 		d.Decisions = append([]Decision{{ID: newID("d"), Text: o.Text, Why: o.Why, By: d.Owner, Date: now.Format("2006-01-02")}}, d.Decisions...)
 		log("Decided: %s", o.Text)
+	case "ai.add":
+		if err := needText(); err != nil {
+			return err
+		}
+		if err := d.addUse(o, newID("ai"), now); err != nil {
+			return err
+		}
+		log("AI use added: %s", o.Text)
+	case "ai.paid":
+		if err := needText(); err != nil {
+			return err
+		}
+		if o.Paid == nil || *o.Paid < 0 || *o.Paid > 1e6 {
+			return errors.New("enter the amount in dollars")
+		}
+		d.AI.Paid = append([]AIPaid{{ID: newID("aipaid"), Date: now.Format("2006-01-02"), Text: o.Text, Amount: *o.Paid}}, d.AI.Paid...)
+	case "ai.delete":
+		n := len(d.AI.Uses) + len(d.AI.Paid)
+		d.AI.Uses = slices.DeleteFunc(d.AI.Uses, func(u AIUse) bool { return u.ID == o.ID })
+		d.AI.Paid = slices.DeleteFunc(d.AI.Paid, func(p AIPaid) bool { return p.ID == o.ID })
+		if len(d.AI.Uses)+len(d.AI.Paid) == n {
+			return errMissing
+		}
 	case "public":
-		// ID is a decision, a question, or "result-<stage>-<number>".
+		// ID is a decision, a question, an AI entry, "ai-all", or
+		// "result-<stage>-<number>".
+		if d.shareAI(o.ID, o.On) {
+			return nil
+		}
 		var stage, n int
 		if _, err := fmt.Sscanf(o.ID, "result-%d-%d", &stage, &n); err == nil {
 			s := d.stage(stage)

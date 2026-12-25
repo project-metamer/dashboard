@@ -17,6 +17,7 @@ type Doc struct {
 	Decisions []Decision `json:"decisions"`
 	Questions []Question `json:"questions"`
 	Notes     []Note     `json:"notes"`
+	AI        AI         `json:"ai"`
 	History   []Event    `json:"history"`
 	Settings  Settings   `json:"settings"`
 	Publish   *Publish   `json:"publish,omitempty"`
@@ -132,6 +133,13 @@ func parse(b []byte) (*Doc, error) {
 	d := &Doc{}
 	if err := json.Unmarshal(b, d); err != nil {
 		return nil, err
+	}
+	// Pages expect lists, and files from before AI use was tracked have none.
+	if d.AI.Uses == nil {
+		d.AI.Uses = []AIUse{}
+	}
+	if d.AI.Paid == nil {
+		d.AI.Paid = []AIPaid{}
 	}
 	return d, nil
 }

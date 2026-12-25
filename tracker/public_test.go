@@ -27,6 +27,9 @@ func TestPrivateTextNeverPublished(t *testing.T) {
 	do(t, s, Op{Op: "question.add", Text: secret})
 	do(t, s, Op{Op: "question.answer", ID: "q1", Text: secret})
 	do(t, s, Op{Op: "stage.result", Stage: 1, Value: "fail", Text: secret})
+	ninety := 98765.0
+	do(t, s, Op{Op: "ai.add", Text: secret, Stage: 1, Value: "planning", Size: "small"})
+	do(t, s, Op{Op: "ai.paid", Text: secret, Paid: &ninety})
 	dir, err := s.SavePublic(pages)
 	if err != nil {
 		t.Fatal(err)
