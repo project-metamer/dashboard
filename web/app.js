@@ -177,9 +177,22 @@ function decisionsPage() {
 }
 
 // ---------- Notes ----------
+// Asks where the step goes, starting from the part in progress.
+function stepForm(n) {
+  const cur = current(doc), at = nextStep(cur)?.group || cur.groups.at(-1);
+  const place = h("select", { id: "where" }, doc.stages.filter(s => !passed(s)).map(s => h("optgroup", { label: s.title },
+    s.groups.map((g, i) => h("option", { value: `${s.id}.${i + 1}`, selected: g === at }, `Stage ${s.id}: ${g.title}`)))));
+  return h("form.aside-form", { onsubmit: e => {
+    e.preventDefault();
+    const [stage, group] = place.value.split(".").map(Number), s = doc.stages.find(x => x.id === stage);
+    op({ op: "note.step", id: n.id, stage, group }, `Added to stage ${stage}, at the end of "${s.groups[group - 1].title}". It stays private.`);
+  } }, h("div", h("label", { for: "where" }, "Which part should it go in?"), place),
+    h("div.row", h("button.main", { type: "submit" }, "Add the step"), h("button", { type: "button", onclick: () => { asking = null; draw(); } }, "Keep it as a note")));
+}
 function notesPage() {
   const open = doc.notes.filter(n => !n.done), done = doc.notes.filter(n => n.done);
-  const item = n => h("li", h("p", n.text), h("p.by", when(n.at)), h("div.row",
+  const item = n => h("li", h("p", n.text), h("p.by", when(n.at)), asking === n.id ? stepForm(n) : h("div.row",
+    !n.done && current(doc) && h("button", { onclick: () => { asking = n.id; draw(); $("where").focus(); } }, "Turn into a step"),
     h("button", { onclick: () => op({ op: "note.done", id: n.id, on: !n.done }, n.done ? "Back on the list." : "Dealt with.") }, n.done ? "Put it back" : "Dealt with"),
     h("button.quiet", { onclick: () => op({ op: "note.delete", id: n.id }, "Note deleted.") }, "Delete")));
   return [h("div.head", h("h1", "Notes"), h("p.soft", "Park a thought here and get back to the step you were on.")),

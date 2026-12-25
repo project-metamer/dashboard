@@ -180,3 +180,35 @@ func TestOnlyThisComputer(t *testing.T) {
 		}
 	}
 }
+
+func TestNoteBecomesPrivateStep(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "data"))
+	const text = "SECRET-MARKER"
+	id := do(t, s, Op{Op: "note.add", Text: text}).Notes[0].ID
+	if _, err := s.Do(Op{Op: "note.step", ID: id, Stage: 9, Group: 1}); err == nil {
+		t.Fatal("a missing stage should be refused")
+	}
+	if d, _ := s.Get(); len(d.Notes) != 1 {
+		t.Fatal("the note was lost when the move was refused")
+	}
+	d := do(t, s, Op{Op: "note.step", ID: id, Stage: 1, Group: 3})
+	steps := d.stage(1).Groups[2].Steps
+	got := steps[len(steps)-2]
+	if got.Text != text || !got.Own || steps[len(steps)-1].Kind != "result" {
+		t.Fatalf("the step is wrong or in the wrong place: %+v", got)
+	}
+	if len(d.Notes) != 0 {
+		t.Fatal("the note is still there")
+	}
+	files, err := PublicFiles(d, pages, s.now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(files["state.json"], []byte(text)) {
+		t.Fatal("the step would be published")
+	}
+	d = do(t, s, Op{Op: "undo"})
+	if len(d.Notes) != 1 || len(d.stage(1).Groups[2].Steps) != len(steps)-1 {
+		t.Fatal("undo did not put the note back")
+	}
+}

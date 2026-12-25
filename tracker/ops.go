@@ -91,22 +91,26 @@ func apply(d *Doc, o Op, now time.Time) error {
 		}
 		st.Note = o.Text
 	case "step.add":
-		s := d.stage(o.Stage)
-		if s == nil || o.Group < 1 || o.Group > len(s.Groups) {
-			return errMissing
-		}
 		if err := needText(); err != nil {
 			return err
 		}
-		g := s.Groups[o.Group-1]
-		st := &Step{ID: newID("own"), Text: o.Text, Own: true}
-		at := len(g.Steps)
-		// A stage ends by recording its result, so new steps go before that.
-		if at > 0 && g.Steps[at-1].Kind == "result" {
-			at--
+		if err := d.addStep(o.Stage, o.Group, newID("own"), o.Text); err != nil {
+			return err
 		}
-		g.Steps = append(g.Steps[:at], append([]*Step{st}, g.Steps[at:]...)...)
 		log("Added a step: %s", o.Text)
+	case "note.step":
+		for i, n := range d.Notes {
+			if n.ID != o.ID {
+				continue
+			}
+			if err := d.addStep(o.Stage, o.Group, newID("own"), n.Text); err != nil {
+				return err
+			}
+			d.Notes = append(d.Notes[:i], d.Notes[i+1:]...)
+			log("Turned a note into a step: %s", n.Text)
+			return nil
+		}
+		return errMissing
 	case "step.delete":
 		_, g, st := d.step(o.ID)
 		if st == nil {
@@ -260,5 +264,22 @@ func apply(d *Doc, o Op, now time.Time) error {
 	default:
 		return fmt.Errorf("unknown change %q", o.Op)
 	}
+	return nil
+}
+
+// addStep puts a step the owner wrote at the end of a group. Own steps are
+// never published.
+func (d *Doc) addStep(stage, group int, id, text string) error {
+	s := d.stage(stage)
+	if s == nil || group < 1 || group > len(s.Groups) {
+		return errMissing
+	}
+	g := s.Groups[group-1]
+	at := len(g.Steps)
+	// A stage ends by recording its result, so new steps go before that.
+	if at > 0 && g.Steps[at-1].Kind == "result" {
+		at--
+	}
+	g.Steps = append(g.Steps[:at], append([]*Step{{ID: id, Text: text, Own: true}}, g.Steps[at:]...)...)
 	return nil
 }
