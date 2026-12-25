@@ -1,8 +1,9 @@
 // The whole page is drawn from one document, fetched from the Go side.
-import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars } from "./shared.js";
+import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry } from "./shared.js";
 
 const inApp = /wails/.test(location.href);
 let doc, page = "now", stageId = null, asking = null, toast = null, scene = 0;
+let chat = null, chatError = "", showing = null;
 const drafts = new Map(), opened = new Map();
 const $ = id => document.getElementById(id);
 
@@ -39,7 +40,7 @@ async function refresh() {
 }
 
 // ---------- small pieces ----------
-const go = (p, then) => { page = p; asking = null; toast = null; then?.(); draw(); scrollTo(0, 0); $("main").focus({ preventScroll: true }); };
+const go = (p, then) => { page = p; if (p === "chat" || p === "public") loadChat(); asking = null; toast = null; then?.(); draw(); scrollTo(0, 0); $("main").focus({ preventScroll: true }); };
 function link(url, text) {
   return h("a", { href: url, target: "_blank", rel: "noreferrer", onclick: e => {
     if (!inApp) return;
@@ -205,6 +206,8 @@ function notesPage() {
 }
 
 // ---------- Publish ----------
+const PREVIEW = "http://127.0.0.1:5890/preview/";
+const openOutside = url => e => { if (inApp) { e.preventDefault(); fetch("/app/open?url=" + encodeURIComponent(url), { method: "POST" }); } };
 let saved = null, sending = "";
 async function publish() {
   sending = "Sending it now. A GitHub sign-in window may open the first time.";
@@ -229,22 +232,74 @@ const busy = () => /^(Sending|Sent\.)/.test(sending);
 function publicPage() {
   const hidden = [...doc.decisions, ...doc.questions].filter(x => !x.public), to = doc.publish;
   const own = doc.stages.flatMap(steps).filter(x => x.own).length;
-  const preview = "http://127.0.0.1:5890/preview/";
   return [h("div.head", h("h1", "Publish the website"),
     h("p", to ? ["This updates ", link(to.site, new URL(to.site).host), ", which anyone can see and nobody can change."] : "This saves a copy of the website in a folder, for you to put online."),
     to && h("p.soft", to.sent ? `Last published from here ${when(to.sent)}.` : "Not published from here yet.")),
   h("div.stack.first",
     h("div.row", h("button.main.big", { onclick: publish, disabled: busy() }, to ? "Publish now" : "Save the website files"),
-      h("a.button.big", { href: preview, target: "_blank", rel: "noreferrer", onclick: e => { if (inApp) { e.preventDefault(); fetch("/app/open?url=" + encodeURIComponent(preview), { method: "POST" }); } } }, "Look at it first")),
+      h("a.button.big", { href: PREVIEW, target: "_blank", rel: "noreferrer", onclick: openOutside(PREVIEW) }, "Look at it first")),
     h("p", { role: "status" }, sending || (saved ? `Saved in ${saved}` : ""))),
   h("div.two",
     h("section.stack.wide",
       h("fieldset", h("legend", "Prices"), [[true, "Show planned and paid prices"], [false, "Leave out every price"]].map(([v, t]) =>
         h("label.choice", h("input", { type: "radio", name: "prices", checked: doc.settings.publicPrices === v, onchange: () => op({ op: "settings", set: { ...doc.settings, publicPrices: v } }) }), t))),
+      chat && h("div.stack", h("h2", "Chat record"), h("p.soft", chat.lines.some(l => l.approved) ? "Approved. It goes online with the rest." : "Not approved, so nothing from the chat will be published."), h("div", h("button", { onclick: () => go("chat") }, "Look it over"))),
       h("div.stack", h("h2", `Private decisions and questions: ${hidden.length}`),
         hidden.length ? h("ul.list", hidden.map(x => h("li", h("h3", x.text), sharing(x.id, false)))) : h("p.soft", "Everything on the Decisions page is public. New ones start private."))),
     h("section.stack", h("h2", "Never published"),
-      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`].map(t => h("li", t)))))];
+      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`, "Chat messages you have not approved, and the words you hold back"].map(t => h("li", t)))))];
+}
+
+// ---------- Chat record ----------
+async function loadChat() {
+  try { chat = await call("/api/chat"); chatError = ""; } catch (e) { chatError = e.message; }
+  if (page === "chat" || page === "public") draw();
+}
+async function chatOp(change, said) {
+  try { chat = await call("/api/chat", { ...change, rev: chat.rev }); toast = { text: said }; }
+  catch (e) { toast = { text: "Not saved. " + (e instanceof TypeError ? "The tracker program is closed. Open it again." : e.message) }; loadChat(); }
+  draw();
+}
+// The words selected inside one message, exactly as stored.
+function selectedIn(id) {
+  const s = getSelection(), box = document.querySelector(`[data-words="${id}"] .words`);
+  if (!s.rangeCount || !box) return "";
+  const r = s.getRangeAt(0);
+  return box.contains(r.startContainer) && box.contains(r.endContainer) ? r.toString() : "";
+}
+const short = t => { const s = t.replace(/\s+/g, " ").trim(); return s.length > 48 ? s.slice(0, 45) + "..." : s; };
+function chatItem(l) {
+  const act = (o, said, text) => () => chatOp({ op: o, id: l.id, text }, said);
+  const state = l.state === "new" ? "Not looked at yet. It stays private." : l.state === "hold" ? `Viewers see "Removed by ${doc.owner}".` : l.cuts?.length ? `Viewers see "removed by ${doc.owner}" in place of the crossed-out words.` : "Viewers see all of it.";
+  const who = l.markedBy && (l.markedBy === "Claude" ? "Claude's suggestion" : `${l.markedBy}'s choice`);
+  const li = entry(l, { when: when(l.at), cut: p => h("mark", p.text), tools: [
+    h("p.state", state), who && h("p.by", `${who}${l.why ? ": " + l.why : ""}.${l.approved ? " Approved." : ""}`),
+    l.cuts?.length > 0 && l.state === "show" && h("div.row", l.cuts.map(c => h("button.quiet", { onclick: act("uncut", "Put back.", c) }, `Put back "${short(c)}"`))),
+    h("div.row",
+      l.check && h("button.main", { onclick: act("checked", "Kept as it is.") }, "Keep it like this"),
+      (l.state !== "show" || l.cuts?.length > 0) && h("button", { onclick: act("show", "Viewers will see all of it.") }, "Show all of it"),
+      l.state !== "hold" && h("button", { onclick: act("hold", "Held back.") }, "Hold all of it back"),
+      h("button.quiet", { onmousedown: e => e.preventDefault(), onclick: () => { const t = selectedIn(l.id); if (t.trim()) chatOp({ op: "cut", id: l.id, text: t }, "Those words are held back."); else { toast = { text: "Select some words in this message first, then click that button." }; drawToast(); } } }, "Hold back the words I select"))] });
+  li.dataset.words = l.id;
+  return li;
+}
+function chatPage() {
+  if (chatError) return h("div.head", h("h1", "Chat record"), h("p", chatError));
+  if (!chat) return h("div.head", h("h1", "Chat record"), h("p", "No chat has been saved here yet. Ask Claude to save it."));
+  const all = chat.lines, ok = all.filter(l => l.approved).length;
+  const lists = { check: ["Please check", all.filter(l => l.check || l.state === "new")], held: ["Held back", all.filter(l => l.state === "hold" || l.cuts?.length)], all: ["Everything", all] };
+  showing ??= lists.check[1].length ? "check" : "held";
+  const list = lists[showing][1], fresh = all.filter(l => l.state === "new").length;
+  return h("div.chat",
+    h("div.head", h("h1", "Chat record"),
+      h("p", `${all.length} messages are saved word for word on this computer. ${ok ? `${ok} are approved for the website.` : "None are approved for the website, so nothing from the chat is public."}`),
+      h("p.soft", "Approving changes nothing online until you click Publish now. After that, treat it as permanent: people can copy it, and old versions stay visible on GitHub.")),
+    h("div.row.first",
+      ok < all.length - fresh && h("button.main.big", { onclick: () => chatOp({ op: "approve" }, "Approved. It goes online the next time you publish.") }, "Approve for the website"),
+      ok > 0 && h("a.button.big", { href: PREVIEW + "chat.html", target: "_blank", rel: "noreferrer", onclick: openOutside(PREVIEW + "chat.html") }, "See what viewers get"),
+      ok > 0 && h("button.quiet", { onclick: () => chatOp({ op: "withdraw" }, "Approval taken back. Publish to take it off the website.") }, "Take the approval back")),
+    h("div.row.picks", { role: "group", "aria-label": "Choose what to list" }, Object.entries(lists).map(([k, [t, x]]) => h("button", { "aria-pressed": String(k === showing), onclick: () => { showing = k; draw(); } }, `${t}: ${x.length}`))),
+    list.length ? h("ul", list.map(chatItem)) : h("p.soft", showing === "check" ? "Nothing left to check." : "Nothing here."));
 }
 
 // ---------- Settings ----------
@@ -311,7 +366,7 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- drawing ----------
-const pages = { now: ["Now", nowPage], stages: ["Stages", stagesPage], parts: ["Parts", partsPage], decisions: ["Decisions", decisionsPage], notes: ["Notes", notesPage], public: ["Publish website", publicPage], settings: ["Settings", settingsPage] };
+const pages = { now: ["Now", nowPage], stages: ["Stages", stagesPage], parts: ["Parts", partsPage], decisions: ["Decisions", decisionsPage], notes: ["Notes", notesPage], chat: ["Chat record", chatPage], public: ["Publish website", publicPage], settings: ["Settings", settingsPage] };
 function drawToast() {
   $("toast").replaceChildren(...(toast ? [h("div", h("span", toast.text), toast.undo && h("button", { onclick: () => op({ op: "undo" }, "Undone.") }, "Undo"), h("button.quiet", { onclick: () => { toast = null; drawToast(); } }, "Close"))] : []));
 }

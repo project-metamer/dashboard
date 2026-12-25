@@ -43,7 +43,7 @@ func main() {
 	})
 	desktop.HandleFunc("POST /app/open", func(w http.ResponseWriter, r *http.Request) {
 		link := r.URL.Query().Get("url")
-		if !strings.HasPrefix(link, "https://") && link != tracker.URL+"preview/" {
+		if !strings.HasPrefix(link, "https://") && !strings.HasPrefix(link, tracker.URL+"preview/") {
 			http.Error(w, "that link cannot be opened", http.StatusBadRequest)
 			return
 		}

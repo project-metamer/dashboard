@@ -180,6 +180,19 @@ a.button.big { min-height: 3.5rem; padding: .6rem 1.8rem; font-size: 1.2rem; }
 .public .lead { margin-bottom: 1.6rem; }
 .public footer { border-top: 1px solid var(--line); max-width: 74rem; margin: 0 auto; padding: 1.6rem 2rem 3rem; color: var(--soft); }
 
+/* Chat record */
+.chat { max-width: 50rem; }
+.chat .date { margin: 2.2rem 0 .6rem; font-size: 1.15rem; }
+.msg { border-bottom: 1px solid var(--line); padding: 1rem; display: grid; gap: .45rem; }
+.msg.own { background: var(--panel); border-left: 4px solid var(--edge); }
+.msg.notice { padding-block: .45rem; font-size: .92rem; color: var(--soft); }
+.msg .words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.gap { margin-inline: .15rem; border: 1px dashed var(--edge); border-radius: 5px; padding: 0 .45rem; font-weight: 600; font-size: .92em; }
+.msg mark { background: transparent; color: inherit; border: 1px dashed var(--sodium); border-radius: 5px; padding: 0 .15rem; text-decoration: line-through; }
+.msg .state { font-weight: 600; }
+.msg button { min-height: 2.2rem; padding: .2rem .8rem; }
+.picks button[aria-pressed=true] { border-color: var(--sodium); box-shadow: inset 0 -3px var(--sodium); font-weight: 700; }
+
 /* On camera: sized to the screen so it reads from across a room. */
 #camera { position: fixed; inset: 0; z-index: 10; background: var(--ground); display: grid; place-items: center; padding: 5vh 6vw 9vh; font-size: clamp(16px, 2.5vmin, 60px); }
 #camera h1 { font-size: 3em; }

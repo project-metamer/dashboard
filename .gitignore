@@ -2,6 +2,8 @@
 data/
 public-site/
 tracker.json
+chat-re*.json
+chat-record.sha256
 tracker/seed.json
 bin/
 *.exe

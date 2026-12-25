@@ -70,8 +70,10 @@ func (s *Store) lock() (func(), error) {
 	}
 }
 
-func (s *Store) write(b []byte) error {
-	tmp := s.file() + ".new"
+func (s *Store) write(b []byte) error { return replaceFile(s.file(), b) }
+
+func replaceFile(name string, b []byte) error {
+	tmp := name + ".new"
 	f, err := os.Create(tmp)
 	if err != nil {
 		return err
@@ -88,7 +90,7 @@ func (s *Store) write(b []byte) error {
 	}
 	// Windows refuses the swap while another program is reading the file.
 	for i := 0; ; i++ {
-		if err = os.Rename(tmp, s.file()); err == nil || i == 40 {
+		if err = os.Rename(tmp, name); err == nil || i == 40 {
 			return err
 		}
 		time.Sleep(25 * time.Millisecond)

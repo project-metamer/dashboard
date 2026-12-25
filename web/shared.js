@@ -43,6 +43,18 @@ export function nextStep(s) {
   return null;
 }
 
+// ---------- the chat record ----------
+// One message. Words are always set as text, so nothing in them can run.
+export function entry(m, extra = {}) {
+  return h("li.msg" + (m.by === "Claude" ? "" : ".own") + (m.notice ? ".notice" : ""),
+    h("p.by", h("b", m.by === "Claude" ? "Claude (AI)" : m.by), m.notice && " App notice", extra.when && ` ${extra.when}`, m.edited && " Edited later"),
+    m.held ? h("p", h("span.gap", `Removed by ${extra.owner}`))
+      : h("p.words", (m.pieces || []).map(p => p.cut ? (extra.cut || (() => h("span.gap", `removed by ${extra.owner}`)))(p) : p.text)),
+    !m.held && m.files?.length > 0 && h("p.by", `Files: ${m.files.join(", ")}`),
+    !m.held && m.reactions?.length > 0 && h("p.by", m.reactions.map(r => `${r.by === "Claude" ? "Claude (AI)" : r.by} reacted ${r.emoji}`).join(". ")),
+    extra.tools);
+}
+
 // ---------- the split circle ----------
 // The same view the instrument gives: the left half is the fixed yellow, the
 // right half brightens to meet it, and the line vanishes when they match.

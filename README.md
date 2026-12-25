@@ -21,12 +21,24 @@ The Publish website page writes a folder of plain files, `public-site`, that any
 
 `tracker/public_test.go` puts a marker in each place an owner can type and checks that it never reaches the files.
 
+## The chat record
+
+The tracker can hold a copy of the planning chat and publish the parts its owner approves.
+
+- `chat-record.json`, in the data folder, keeps every message exactly as the chat service returned it, with a SHA-256 checksum for each. The programs never change it, and they refuse to publish if a message no longer matches its checksum.
+- `chat-review.json` says what to hold back: whole messages, or some words in one. Nothing is published until the owner clicks Approve on the Chat record page. New messages, and messages edited after approval, wait for another look.
+- Viewers see a marker wherever something was held back. Message text is only ever set as plain text, so nothing in it can run.
+- To add messages: `go run ./cmd/chatrecord -data <data folder> page.json`, where `page.json` is a saved page of the chat.
+
+`tracker/chat_test.go` checks that held back and unapproved words never reach the files.
+
 ## Where things are
 
 | Path | What it is |
 |---|---|
 | `main.go` | The desktop window, using [Wails 3](https://v3.wails.io) |
 | `cmd/website` | The browser version. It answers only on your own computer |
+| `cmd/chatrecord` | Adds messages to the private chat record |
 | `tracker` | The data, every change that can be made to it, and the public export |
 | `site` | The published site for Project Metamer, sent here by the Publish button |
 | `wrangler.jsonc` | Tells Cloudflare where to serve `site`. Change it for your own project |

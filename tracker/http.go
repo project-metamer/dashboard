@@ -32,7 +32,12 @@ func Handler(s *Store, web fs.FS) http.Handler {
 			reply(w, nil, err)
 			return
 		}
-		files, err := PublicFiles(d, web, s.now())
+		c, err := s.Chat()
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		files, err := PublicFiles(d, c, web, s.now())
 		if err != nil {
 			reply(w, nil, err)
 			return
@@ -70,6 +75,23 @@ func Handler(s *Store, web fs.FS) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"folder": dir})
 	})
+	mux.HandleFunc("GET /api/chat", func(w http.ResponseWriter, r *http.Request) {
+		c, err := s.Chat()
+		reply(w, c, err)
+	})
+	mux.HandleFunc("POST /api/chat", func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			http.Error(w, "send JSON", http.StatusUnsupportedMediaType)
+			return
+		}
+		var o ChatOp
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&o); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		c, err := s.DoChat(o)
+		reply(w, c, err)
+	})
 	mux.HandleFunc("GET /api/live", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]bool{"live": s.Live(r.Context())})
@@ -97,7 +119,7 @@ func Handler(s *Store, web fs.FS) http.Handler {
 	})
 }
 
-func reply(w http.ResponseWriter, d *Doc, err error) {
+func reply(w http.ResponseWriter, d any, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)

@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,7 +14,8 @@ import (
 // The public site is built from the types below and nothing else. A field
 // that is not listed here cannot reach a published file: parked thoughts,
 // history, step notes, reasons for setting a step aside, steps the owner
-// added, and exact times all stay out.
+// added, and exact times all stay out. The chat record has its own list, in
+// chat.go, and needs the owner's approval first.
 
 type publicDoc struct {
 	Project   string           `json:"project"`
@@ -25,6 +27,8 @@ type publicDoc struct {
 	Stages    []publicStage    `json:"stages"`
 	Decisions []publicDecision `json:"decisions"`
 	Questions []publicQuestion `json:"questions"`
+	// Chat says the chat record has something to show.
+	Chat bool `json:"chat,omitempty"`
 }
 
 type publicStage struct {
@@ -176,14 +180,18 @@ const headers = `/*
   Referrer-Policy: no-referrer
 /state.json
   Cache-Control: no-cache
+/chat.json
+  Cache-Control: no-cache
 `
 
 // PublicFiles returns the whole public site, by file name.
-func PublicFiles(d *Doc, web fs.FS, now time.Time) (map[string][]byte, error) {
+func PublicFiles(d *Doc, c *Chat, web fs.FS, now time.Time) (map[string][]byte, error) {
 	files := map[string][]byte{"_headers": []byte(headers)}
 	for name, from := range map[string]string{
 		"index.html":           "public/index.html",
 		"public.js":            "public/public.js",
+		"chat.html":            "public/chat.html",
+		"chat.js":              "public/chat.js",
 		"shared.js":            "shared.js",
 		"style.css":            "style.css",
 		"icon.svg":             "icon.svg",
@@ -196,7 +204,16 @@ func PublicFiles(d *Doc, web fs.FS, now time.Time) (map[string][]byte, error) {
 		}
 		files[name] = b
 	}
-	b, err := json.MarshalIndent(public(d, now), "", " ")
+	site, chat := public(d, now), c.public(d.Owner)
+	if chat != nil {
+		site.Chat = true
+		b, err := json.MarshalIndent(chat, "", " ")
+		if err != nil {
+			return nil, err
+		}
+		files["chat.json"] = b
+	}
+	b, err := json.MarshalIndent(site, "", " ")
 	if err != nil {
 		return nil, err
 	}
@@ -211,11 +228,15 @@ func (s *Store) SavePublic(web fs.FS) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	c, err := s.Chat()
+	if err != nil {
+		return "", err
+	}
 	dir, err := s.beside("public-site")
 	if err != nil {
 		return "", err
 	}
-	return dir, writeSite(d, web, dir, s.now())
+	return dir, writeSite(d, c, web, dir, s.now())
 }
 
 func (s *Store) beside(name string) (string, error) {
@@ -226,10 +247,16 @@ func (s *Store) beside(name string) (string, error) {
 	return filepath.Join(filepath.Dir(data), name), nil
 }
 
-func writeSite(d *Doc, web fs.FS, dir string, now time.Time) error {
-	files, err := PublicFiles(d, web, now)
+func writeSite(d *Doc, c *Chat, web fs.FS, dir string, now time.Time) error {
+	files, err := PublicFiles(d, c, web, now)
 	if err != nil {
 		return err
+	}
+	// A chat record that was taken back must not stay from last time.
+	if files["chat.json"] == nil {
+		if err := os.Remove(filepath.Join(dir, "chat.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 	}
 	for name, b := range files {
 		p := filepath.Join(dir, filepath.FromSlash(name))

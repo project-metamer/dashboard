@@ -33,6 +33,10 @@ func (s *Store) Publish(ctx context.Context, web fs.FS) (*Doc, error) {
 	if d.Publish == nil || d.Publish.Repo == "" {
 		return nil, errors.New("no repository is set for the website")
 	}
+	c, err := s.Chat()
+	if err != nil {
+		return nil, err
+	}
 	dir, err := s.beside("website-copy")
 	if err != nil {
 		return nil, err
@@ -54,7 +58,7 @@ func (s *Store) Publish(ctx context.Context, web fs.FS) (*Doc, error) {
 		if err := git(ctx, dir, "reset", "--quiet", "--hard", "FETCH_HEAD"); err != nil {
 			return nil, err
 		}
-		if err := writeSite(d, web, filepath.Join(dir, "site"), s.now()); err != nil {
+		if err := writeSite(d, c, web, filepath.Join(dir, "site"), s.now()); err != nil {
 			return nil, err
 		}
 		if err := git(ctx, dir, "add", "--", "site"); err != nil {
@@ -89,13 +93,19 @@ func (s *Store) Live(ctx context.Context) bool {
 	if err != nil {
 		return false
 	}
-	want, err := os.ReadFile(filepath.Join(dir, "site", "state.json"))
-	if err != nil {
-		return false
-	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	r, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(d.Publish.Site, "/")+"/state.json", nil)
+	site := strings.TrimRight(d.Publish.Site, "/")
+	if want, err := os.ReadFile(filepath.Join(dir, "site", "chat.json")); err == nil && !online(ctx, site+"/chat.json", want) {
+		return false
+	}
+	want, err := os.ReadFile(filepath.Join(dir, "site", "state.json"))
+	return err == nil && online(ctx, site+"/state.json", want)
+}
+
+// online reports whether the address serves exactly these bytes.
+func online(ctx context.Context, address string, want []byte) bool {
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return false
 	}
@@ -104,7 +114,7 @@ func (s *Store) Live(ctx context.Context) bool {
 		return false
 	}
 	defer res.Body.Close()
-	got, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	got, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
 	return err == nil && res.StatusCode == http.StatusOK && bytes.Equal(got, want)
 }
 

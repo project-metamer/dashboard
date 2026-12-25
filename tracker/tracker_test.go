@@ -200,7 +200,7 @@ func TestNoteBecomesPrivateStep(t *testing.T) {
 	if len(d.Notes) != 0 {
 		t.Fatal("the note is still there")
 	}
-	files, err := PublicFiles(d, pages, s.now())
+	files, err := PublicFiles(d, nil, pages, s.now())
 	if err != nil {
 		t.Fatal(err)
 	}

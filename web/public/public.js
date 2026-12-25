@@ -48,7 +48,7 @@ function who() {
 }
 function draw() {
   const day = root.dataset.theme === "day";
-  $("bar").replaceChildren(h("span.name", doc.project), h("nav.row", { "aria-label": "On this page" }, h("a", { href: "#stages" }, "Stages"), doc.prices && h("a", { href: "#money" }, "Money"), h("a", { href: "#decisions" }, "Decisions"), h("a", { href: "#who" }, "Who does what")),
+  $("bar").replaceChildren(h("span.name", doc.project), h("nav.row", { "aria-label": "On this page" }, h("a", { href: "#stages" }, "Stages"), doc.prices && h("a", { href: "#money" }, "Money"), h("a", { href: "#decisions" }, "Decisions"), h("a", { href: "#who" }, "Who does what"), doc.chat && h("a", { href: "chat.html" }, "Chat record")),
     h("button.cam", { onclick: () => { root.dataset.theme = day ? "dusk" : "day"; try { localStorage.theme = root.dataset.theme; } catch {} draw(); document.querySelector(".cam").focus(); } }, day ? "Darker" : "Lighter"));
   $("main").replaceChildren(hero(), stages(), ...(doc.prices ? [h("section", { id: "money" }, h("h2", `${money(total("paid"))} paid of about ${money(total("budget"))}`), doc.partsNote && h("p.soft.lead", doc.partsNote), bars(doc))] : []), decisions(), who());
 }

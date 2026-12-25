@@ -10,7 +10,7 @@ import (
 )
 
 var pages = fstest.MapFS{
-	"public/index.html": {}, "public/public.js": {}, "shared.js": {}, "style.css": {},
+	"public/index.html": {}, "public/public.js": {}, "public/chat.html": {}, "public/chat.js": {}, "shared.js": {}, "style.css": {},
 	"icon.svg": {}, "fonts/atkinson.woff2": {}, "fonts/LICENSE.txt": {},
 }
 
@@ -45,12 +45,12 @@ func TestPrivateTextNeverPublished(t *testing.T) {
 		}
 		return nil
 	})
-	if n != 9 {
-		t.Errorf("%d files published, want 9", n)
+	if n != 11 {
+		t.Errorf("%d files published, want 11", n)
 	}
 	// Making one item public publishes that item and only that item.
 	d := do(t, s, Op{Op: "public", ID: "result-1-0", On: true})
-	files, _ := PublicFiles(d, pages, time.Now())
+	files, _ := PublicFiles(d, nil, pages, time.Now())
 	if c := strings.Count(string(files["state.json"]), secret); c != 1 {
 		t.Errorf("marker appears %d times, want 1", c)
 	}
@@ -69,7 +69,7 @@ func TestPricesHiddenUnlessChosen(t *testing.T) {
 		}
 	}
 	d.Settings.PublicPrices = false
-	files, _ := PublicFiles(d, pages, time.Now())
+	files, _ := PublicFiles(d, nil, pages, time.Now())
 	js := string(files["state.json"])
 	for _, w := range []string{"$", `"budget"`, `"price"`, `"paid"`} {
 		if strings.Contains(js, w) {
@@ -83,7 +83,7 @@ func TestPricesHiddenUnlessChosen(t *testing.T) {
 		}
 	}
 	d.Settings.PublicPrices = true
-	files, _ = PublicFiles(d, pages, time.Now())
+	files, _ = PublicFiles(d, nil, pages, time.Now())
 	if !strings.Contains(string(files["state.json"]), `"budget"`) {
 		t.Error("prices are missing when chosen")
 	}
