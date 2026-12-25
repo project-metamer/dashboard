@@ -17,7 +17,7 @@ The browser version also runs on macOS and Linux: `go run ./cmd/website`, with `
 
 ## The public site
 
-The Public site page writes a folder of plain files, `public-site`, that any static host can serve. `tracker/public.go` lists every field that may be published. Notes, history, step notes and steps you added are not on that list. Decisions, questions and written results stay private until you choose to show them. Prices are left out unless you turn them on.
+The Publish website page writes a folder of plain files, `public-site`, that any static host can serve. If `tracker.json` has a `publish` section with a `repo` and a `site` address, the button also sends the files to the `site` folder of that Git repository, using Git and your own GitHub sign-in. `tracker/public.go` lists every field that may be published. Notes, history, step notes and steps you added are not on that list. Decisions, questions and written results stay private until you choose to show them. Prices are left out unless you turn them on.
 
 `tracker/public_test.go` puts a marker in each place an owner can type and checks that it never reaches the files.
 
@@ -28,7 +28,7 @@ The Public site page writes a folder of plain files, `public-site`, that any sta
 | `main.go` | The desktop window, using [Wails 3](https://v3.wails.io) |
 | `cmd/website` | The browser version. It answers only on your own computer |
 | `tracker` | The data, every change that can be made to it, and the public export |
-| `site` | The published site for Project Metamer, made by the Public site page |
+| `site` | The published site for Project Metamer, sent here by the Publish button |
 | `wrangler.jsonc` | Tells Cloudflare where to serve `site`. Change it for your own project |
 | `web` | The pages: plain HTML, CSS and JavaScript, with no build step |
 

@@ -68,6 +68,7 @@ func TestPricesHiddenUnlessChosen(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	d.Settings.PublicPrices = false
 	files, _ := PublicFiles(d, pages, time.Now())
 	js := string(files["state.json"])
 	for _, w := range []string{"$", `"budget"`, `"price"`, `"paid"`} {

@@ -53,13 +53,26 @@ func Handler(s *Store, web fs.FS) http.Handler {
 			http.Error(w, "send JSON", http.StatusUnsupportedMediaType)
 			return
 		}
-		dir, err := s.SavePublic(web)
-		w.Header().Set("Content-Type", "application/json")
+		d, err := s.Get()
+		if err == nil && d.Publish != nil {
+			d, err = s.Publish(r.Context(), web)
+			reply(w, d, err)
+			return
+		}
+		dir := ""
+		if err == nil {
+			dir, err = s.SavePublic(web)
+		}
 		if err != nil {
 			reply(w, nil, err)
 			return
 		}
+		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"folder": dir})
+	})
+	mux.HandleFunc("GET /api/live", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]bool{"live": s.Live(r.Context())})
 	})
 	mux.HandleFunc("POST /api/op", func(w http.ResponseWriter, r *http.Request) {
 		// Another website's plain form cannot send JSON, so this blocks it.

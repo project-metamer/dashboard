@@ -19,6 +19,18 @@ type Doc struct {
 	Notes     []Note     `json:"notes"`
 	History   []Event    `json:"history"`
 	Settings  Settings   `json:"settings"`
+	Publish   *Publish   `json:"publish,omitempty"`
+}
+
+// Publish says where the public site goes. Without it, the site files are only
+// saved in a folder.
+type Publish struct {
+	// Repo is the Git address the host watches. The files go in its "site" folder.
+	Repo string `json:"repo"`
+	// Site is the public address.
+	Site string `json:"site"`
+	// Sent is when this tracker was last published.
+	Sent string `json:"sent,omitempty"`
 }
 
 type Stage struct {

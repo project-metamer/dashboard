@@ -226,6 +226,12 @@ func apply(d *Doc, o Op, now time.Time) error {
 			}
 		}
 		return errMissing
+	case "published":
+		if d.Publish == nil {
+			return errMissing
+		}
+		d.Publish.Sent = at
+		log("Published the website")
 	case "note.add":
 		if err := needText(); err != nil {
 			return err

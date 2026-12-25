@@ -21,6 +21,7 @@ type publicDoc struct {
 	About     string           `json:"about"`
 	Updated   string           `json:"updated"`
 	Prices    bool             `json:"prices"`
+	PartsNote string           `json:"partsNote,omitempty"`
 	Stages    []publicStage    `json:"stages"`
 	Decisions []publicDecision `json:"decisions"`
 	Questions []publicQuestion `json:"questions"`
@@ -121,6 +122,9 @@ func public(d *Doc, now time.Time) publicDoc {
 		Project: d.Project, Owner: d.Owner, About: text(d.About), Updated: now.Format("2006-01-02"), Prices: prices,
 		Stages: []publicStage{}, Decisions: []publicDecision{}, Questions: []publicQuestion{},
 	}
+	if prices {
+		out.PartsNote = d.PartsNote
+	}
 	for _, s := range d.Stages {
 		ps := publicStage{ID: s.ID, Title: text(s.Title), Why: text(s.Why), PassIf: text(s.PassIf), IfFails: text(s.IfFails),
 			Groups: []publicGroup{}, Parts: []publicPart{}, Results: []publicResult{}}
@@ -207,23 +211,34 @@ func (s *Store) SavePublic(web fs.FS) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	files, err := PublicFiles(d, web, s.now())
+	dir, err := s.beside("public-site")
 	if err != nil {
 		return "", err
 	}
+	return dir, writeSite(d, web, dir, s.now())
+}
+
+func (s *Store) beside(name string) (string, error) {
 	data, err := filepath.Abs(s.dir)
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(filepath.Dir(data), "public-site")
+	return filepath.Join(filepath.Dir(data), name), nil
+}
+
+func writeSite(d *Doc, web fs.FS, dir string, now time.Time) error {
+	files, err := PublicFiles(d, web, now)
+	if err != nil {
+		return err
+	}
 	for name, b := range files {
 		p := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return "", err
+			return err
 		}
 		if err := os.WriteFile(p, b, 0o644); err != nil {
-			return "", err
+			return err
 		}
 	}
-	return dir, nil
+	return nil
 }

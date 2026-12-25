@@ -58,8 +58,8 @@ function lineForm(id, label, button, submit) {
     l, h("div.inline-form", input, h("button", { type: "submit" }, button)));
 }
 // Says whether viewers see something, and changes it.
-const sharing = (id, on, what) => h("div.row.by", h("span", `${what ? what + ": " : ""}${on ? "On the public site." : "Private."}`),
-  h("button.quiet", { onclick: () => op({ op: "public", id, on: !on }, on ? "Now private." : "It will show the next time you save the public site.") }, on ? "Make it private" : "Show it publicly"));
+const sharing = (id, on, what) => h("div.row.by", h("span", `${what ? what + ": " : ""}${on ? "On the website." : "Private."}`),
+  h("button.quiet", { onclick: () => op({ op: "public", id, on: !on }, on ? "Now private." : "It will show the next time you publish.") }, on ? "Make it private" : "Show it publicly"));
 const warn = t => t && h("div.warn", h("b", "Stop and read"), t);
 const claudeTag = x => x.who === "claude" && h("span.tag", "Claude (AI) does this");
 
@@ -191,25 +191,47 @@ function notesPage() {
       doc.history.length ? h("ul.list", doc.history.slice(-60).reverse().map(e => h("li", h("p", e.text), h("p.by", when(e.at))))) : h("p.soft", "Finished steps, results and decisions show up here by themselves.")))];
 }
 
-// ---------- Public site ----------
-let saved = null;
+// ---------- Publish ----------
+let saved = null, sending = "";
+async function publish() {
+  sending = "Sending it now. A GitHub sign-in window may open the first time.";
+  draw();
+  try {
+    const r = await call("/api/publish", {});
+    if (r.folder) { saved = r.folder; sending = ""; draw(); return; }
+    doc = r;
+    sending = "Sent. Waiting for the website to change over, usually a minute or two.";
+    draw();
+    for (let i = 0; i < 30; i++) {
+      await new Promise(done => setTimeout(done, 10000));
+      if ((await call("/api/live")).live) { sending = "Done. The website now shows this version."; draw(); return; }
+    }
+    sending = "Sent, but the website has not changed after 5 minutes. Ask Claude to check it.";
+  } catch (e) {
+    sending = "It did not publish. " + (e instanceof TypeError ? "The tracker program is closed. Open it again." : e.message);
+  }
+  draw();
+}
+const busy = () => /^(Sending|Sent\.)/.test(sending);
 function publicPage() {
-  const hidden = [...doc.decisions, ...doc.questions].filter(x => !x.public);
+  const hidden = [...doc.decisions, ...doc.questions].filter(x => !x.public), to = doc.publish;
   const own = doc.stages.flatMap(steps).filter(x => x.own).length;
   const preview = "http://127.0.0.1:5890/preview/";
-  return [h("div.head", h("h1", "Public site"), h("p.soft", "A copy anyone can look at and nobody can change. Nothing goes online from this page: it only makes the files.")),
+  return [h("div.head", h("h1", "Publish the website"),
+    h("p", to ? ["This updates ", link(to.site, new URL(to.site).host), ", which anyone can see and nobody can change."] : "This saves a copy of the website in a folder, for you to put online."),
+    to && h("p.soft", to.sent ? `Last published from here ${when(to.sent)}.` : "Not published from here yet.")),
+  h("div.stack.first",
+    h("div.row", h("button.main.big", { onclick: publish, disabled: busy() }, to ? "Publish now" : "Save the website files"),
+      h("a.button.big", { href: preview, target: "_blank", rel: "noreferrer", onclick: e => { if (inApp) { e.preventDefault(); fetch("/app/open?url=" + encodeURIComponent(preview), { method: "POST" }); } } }, "Look at it first")),
+    h("p", { role: "status" }, sending || (saved ? `Saved in ${saved}` : ""))),
   h("div.two",
     h("section.stack.wide",
-      h("fieldset", h("legend", "Prices"), [[false, "Leave out every price"], [true, "Show planned and paid prices"]].map(([v, t]) =>
+      h("fieldset", h("legend", "Prices"), [[true, "Show planned and paid prices"], [false, "Leave out every price"]].map(([v, t]) =>
         h("label.choice", h("input", { type: "radio", name: "prices", checked: doc.settings.publicPrices === v, onchange: () => op({ op: "settings", set: { ...doc.settings, publicPrices: v } }) }), t))),
-      h("div.stack", h("h2", "Make the files"), h("p", "Look at it first, then save it."),
-        h("div.row", h("a.button", { href: preview, target: "_blank", rel: "noreferrer", onclick: e => { if (inApp) { e.preventDefault(); fetch("/app/open?url=" + encodeURIComponent(preview), { method: "POST" }); } } }, "See what viewers see"),
-          h("button.main", { onclick: async () => { try { saved = (await call("/api/publish", {})).folder; draw(); } catch (e) { toast = { text: "Not saved. " + e.message }; drawToast(); } } }, "Save the site files")),
-        saved && h("p", { role: "status" }, `Saved in ${saved}`))),
-    h("section.stack", h("h2", "Always left out"),
-      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`].map(t => h("li", t))),
-      h("h2", `Private decisions and questions: ${hidden.length}`),
-      hidden.length ? h("ul.list", hidden.map(x => h("li", h("h3", x.text), sharing(x.id, false)))) : h("p.soft", "Everything on the Decisions page is public. New ones start private.")))];
+      h("div.stack", h("h2", `Private decisions and questions: ${hidden.length}`),
+        hidden.length ? h("ul.list", hidden.map(x => h("li", h("h3", x.text), sharing(x.id, false)))) : h("p.soft", "Everything on the Decisions page is public. New ones start private."))),
+    h("section.stack", h("h2", "Never published"),
+      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`].map(t => h("li", t)))))];
 }
 
 // ---------- Settings ----------
@@ -276,14 +298,14 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- drawing ----------
-const pages = { now: ["Now", nowPage], stages: ["Stages", stagesPage], parts: ["Parts", partsPage], decisions: ["Decisions", decisionsPage], notes: ["Notes", notesPage], public: ["Public site", publicPage], settings: ["Settings", settingsPage] };
+const pages = { now: ["Now", nowPage], stages: ["Stages", stagesPage], parts: ["Parts", partsPage], decisions: ["Decisions", decisionsPage], notes: ["Notes", notesPage], public: ["Publish website", publicPage], settings: ["Settings", settingsPage] };
 function drawToast() {
   $("toast").replaceChildren(...(toast ? [h("div", h("span", toast.text), toast.undo && h("button", { onclick: () => op({ op: "undo" }, "Undone.") }, "Undo"), h("button.quiet", { onclick: () => { toast = null; drawToast(); } }, "Close"))] : []));
 }
 function draw() {
   document.documentElement.dataset.theme = doc.settings.theme;
   document.documentElement.dataset.text = doc.settings.text;
-  $("bar").replaceChildren(h("span.name", doc.project), h("nav", { "aria-label": "Pages" }, Object.entries(pages).map(([k, [t]]) => h("button", { "aria-current": k === page && "page", onclick: () => go(k) }, t))), h("button.cam", { onclick: openCamera }, "On camera"));
+  $("bar").replaceChildren(h("span.name", doc.project), h("nav", { "aria-label": "Pages" }, Object.entries(pages).filter(([k]) => k !== "public").map(([k, [t]]) => h("button", { "aria-current": k === page && "page", onclick: () => go(k) }, t))), h("button.pub", { "aria-current": page === "public" && "page", onclick: () => go("public") }, "Publish website"), h("button.cam", { onclick: openCamera }, "On camera"));
   $("main").replaceChildren(...[pages[page][1]()].flat(9).filter(Boolean));
   drawToast();
   if (!$("camera").hidden) drawCamera();
