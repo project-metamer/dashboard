@@ -1,0 +1,75 @@
+// Used by both the tracker and the public site.
+// h("button.main", {onclick}, "text", node, ...). Text is always set as text.
+export function h(tag, props, ...kids) {
+  const [name, ...cls] = tag.split(".");
+  const e = document.createElement(name);
+  if (cls.length) e.className = cls.join(" ");
+  if (props && (typeof props !== "object" || props.nodeType || Array.isArray(props))) { kids.unshift(props); props = null; }
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value" || k === "checked") e[k] = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kids.flat(9).filter(k => k != null && k !== false));
+  return e;
+}
+
+// ---------- reading the document ----------
+export const steps = s => s.groups.flatMap(g => g.steps);
+export const lastResult = s => s.results.at(-1);
+export const passed = s => lastResult(s)?.outcome === "pass";
+export const failed = s => lastResult(s)?.outcome === "fail" && steps(s).some(x => x.kind === "result" && x.done);
+export const doneCount = s => steps(s).filter(x => x.done).length;
+export const share = s => passed(s) ? 1 : Math.min(doneCount(s) / steps(s).length, .85);
+export const started = s => doneCount(s) > 0;
+export const current = doc => doc.stages.find(s => !passed(s));
+export const stateWord = (doc, s) => passed(s) ? "Passed" : failed(s) ? "Did not pass" : s === current(doc) ? (started(s) ? "In progress" : "Up next") : started(s) ? "Started" : "Not started";
+export const money = n => "$" + n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const day = t => new Date(t.length === 10 ? t + "T12:00" : t).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+export const when = t => day(t) + ", " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const paid = s => s.parts.reduce((n, p) => n + (p.paid || 0), 0);
+export const by = d => d.by === "Claude" ? "Drafted by Claude (AI)" : `Decided by ${d.by}`;
+
+// The next step: a step set aside holds everything after it, except inside
+// a group that can be done in any order.
+export function nextStep(s) {
+  for (const g of s.groups) {
+    const left = g.steps.filter(x => !x.done);
+    if (!left.length) continue;
+    const step = g.anyOrder ? left.find(x => !x.aside) || left[0] : left[0];
+    return { group: g, step };
+  }
+  return null;
+}
+
+// ---------- the split circle ----------
+// The same view the instrument gives: the left half is the fixed yellow, the
+// right half brightens to meet it, and the line vanishes when they match.
+export function field(part, label, small) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 200 200");
+  svg.setAttribute("class", small ? "glyph" : "field");
+  if (label) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label); }
+  else svg.setAttribute("aria-hidden", "true");
+  const gap = part >= 1 ? -.3 : small ? 7 : 2;
+  const half = (d, fill) => {
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d); p.style.fill = fill; svg.append(p);
+  };
+  half(`M${100 - gap} 6A94 94 0 0 0 ${100 - gap} 194Z`, "var(--sodium)");
+  half(`M${100 + gap} 6A94 94 0 0 1 ${100 + gap} 194Z`, `color-mix(in oklab, var(--sodium) ${Math.round(part * 100)}%, var(--field-dim))`);
+  return svg;
+}
+
+// ---------- planned against paid ----------
+export function bars(doc) {
+  const top = Math.max(...doc.stages.map(s => Math.max(s.budget, paid(s))));
+  return [h("div.key", h("span", h("i"), "Planned"), h("span", h("i.p"), "Paid")),
+  h("div.bars", doc.stages.map(s => {
+    const span = Math.max(s.budget, paid(s)), plan = h("div.plan", { title: `Stage ${s.id}: planned about ${money(s.budget)}, paid ${money(paid(s))}` });
+    plan.style.width = span / top * 70 + "%";
+    if (paid(s)) { const p = h("div.paid"); p.style.width = paid(s) / span * 100 + "%"; plan.append(p); }
+    return h("div.bar-row", h("div", `${s.id}. ${s.title}`), h("div.track", plan, h("span.num", paid(s) ? `${money(paid(s))} of ${money(s.budget)}` : money(s.budget))));
+  }))];
+}

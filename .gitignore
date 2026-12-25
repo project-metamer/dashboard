@@ -1,0 +1,9 @@
+# Never publish a real tracker: it holds private notes.
+data/
+public-site/
+tracker.json
+tracker/seed.json
+bin/
+*.exe
+.wrangler/
+node_modules/

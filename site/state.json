@@ -1,0 +1,965 @@
+{
+ "project": "Project Metamer",
+ "owner": "Bobb",
+ "about": "A homemade, documented anomaloscope: a box that measures red-green color vision by matching a red and green mixture to a yellow light.",
+ "updated": "2026-12-25",
+ "prices": false,
+ "stages": [
+  {
+   "id": 1,
+   "title": "Read a real neon lamp",
+   "why": "Find out whether the spectrometer program works on a real photo.",
+   "passIf": "The program prints PASS on all four lines: 12 or more neon lines used, blur 1.2 nm or less, movement 0.3 nm or less, and all three mercury lines within 0.5 nm.",
+   "ifFails": "Check focus, exposure and film flatness, then repeat once. If it fails again, stop and send Claude the photos. Fixing the program costs nothing.",
+   "groups": [
+    {
+     "title": "Order the parts",
+     "steps": [
+      {
+       "text": "Order the grating film from Edmund Optics.",
+       "detail": "Edmund 40-267, 1000 lines per mm, pack of 2 sheets. Check price and stock in the cart."
+      },
+      {
+       "text": "Order 2 neon flicker flame bulbs from lightbulbs.com.",
+       "detail": "Satco S3657, 3 W, clear, medium screw base. It must be the neon kind, not an LED flame bulb."
+      },
+      {
+       "text": "Order the clear filament bulb from lightbulbs.com.",
+       "detail": "Westinghouse 04001, 40 W, A15, medium screw base."
+      },
+      {
+       "text": "Order the spiral fluorescent bulb from lightbulbs.com.",
+       "detail": "Longstar 00432, 23 W, medium screw base. It is a cold white, and it only needs to be on for its own photos."
+      },
+      {
+       "text": "Get razor blades, black card, black tape and tracing paper from a local store.",
+       "detail": "2 single-edge blades."
+      },
+      {
+       "text": "Find a lamp that holds a bare bulb upright.",
+       "detail": "Ordinary medium (E26) screw socket, rated for 40 W or more, no shade."
+      }
+     ]
+    },
+    {
+     "title": "Check what arrived",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Look inside a neon bulb for two flat metal plates.",
+       "detail": "The store page calls it incandescent. If there are no plates, it is the wrong bulb."
+      }
+     ]
+    },
+    {
+     "title": "Make the slit",
+     "steps": [
+      {
+       "text": "Cut a hole 10 mm wide and 38 mm tall in a piece of black card."
+      },
+      {
+       "text": "Tape the first blade over the hole.",
+       "detail": "Its sharp edge runs up the middle of the hole.",
+       "warn": "Razor blades cut. Tape over each blade's far edge before handling it."
+      },
+      {
+       "text": "Stack three sheets of printer paper against the first blade.",
+       "detail": "Lay the paper edges against the blade. They are the 0.3 mm spacer.",
+       "warn": "Razor blades cut. Tape over each blade's far edge before handling it."
+      },
+      {
+       "text": "Slide the second blade up to the paper.",
+       "detail": "Its sharp edge faces the first blade.",
+       "warn": "Razor blades cut. Tape over each blade's far edge before handling it."
+      },
+      {
+       "text": "Tape the second blade down.",
+       "warn": "Razor blades cut. Tape over each blade's far edge before handling it."
+      },
+      {
+       "text": "Pull the paper out."
+      },
+      {
+       "text": "Tape tracing paper over the back of the slit."
+      },
+      {
+       "text": "Stand the card upright on a table, with the slit running straight up and down."
+      },
+      {
+       "text": "Stand black card around the sides of the lamp's place, behind the slit.",
+       "detail": "Light should reach the room only through the slit. Leave the top open for heat. Keep all card at least 100 mm from the bulb, except the slit card."
+      }
+     ]
+    },
+    {
+     "title": "Mark the film",
+     "steps": [
+      {
+       "text": "Put any household lamp behind the slit and turn it on."
+      },
+      {
+       "text": "Stand about 2 m from the slit and hold a flat piece of grating film close to one eye."
+      },
+      {
+       "text": "Look through the film, off to one side of the slit, until you see a band of colors."
+      },
+      {
+       "text": "Turn the film until the colors spread left and right.",
+       "detail": "Not up and down."
+      },
+      {
+       "text": "Write UP on the film's top edge."
+      }
+     ]
+    },
+    {
+     "title": "Set up the camera",
+     "steps": [
+      {
+       "text": "Set the lens switch to FOCUS."
+      },
+      {
+       "text": "In the camera menu, set the focus mode to MF."
+      },
+      {
+       "text": "In the camera menu, set Auto power off to Disable.",
+       "detail": "The lens loses its focus position when the camera goes to sleep."
+      },
+      {
+       "text": "In the camera menu, turn off image stabilization."
+      },
+      {
+       "text": "In the camera menu, turn off long exposure noise reduction."
+      },
+      {
+       "text": "Set the camera to RAW, manual exposure, ISO 100 and mechanical shutter.",
+       "detail": "RAW, not C-RAW."
+      },
+      {
+       "text": "Set the aperture to f/4."
+      },
+      {
+       "text": "Tape the film flat over the front of the lens, with UP at the top.",
+       "detail": "Touch only the film's edges."
+      },
+      {
+       "text": "Put the R5 on the tripod 2.0 m from the slit, at the same height as the slit."
+      },
+      {
+       "text": "Point the camera straight at the slit."
+      },
+      {
+       "text": "Turn the camera 37 degrees to one side.",
+       "detail": "Stop when the band of colors fills the middle of the picture."
+      },
+      {
+       "text": "Put a neon bulb in the lamp and turn it on.",
+       "detail": "Its glass sits about 10 mm behind the tracing paper.",
+       "warn": "These bulbs run on 120 V. Unplug the lamp before changing a bulb, and let the bulb cool first."
+      },
+      {
+       "text": "Turn the focus ring at high magnification until the neon lines are as thin as possible."
+      }
+     ]
+    },
+    {
+     "title": "Darken the room",
+     "steps": [
+      {
+       "text": "Turn off every light and cover the windows.",
+       "detail": "Working at night is easiest. Total darkness is not needed, but the room must stay the same from the first photo to the last."
+      },
+      {
+       "text": "Cover or switch off small glowing lights that face the camera."
+      },
+      {
+       "text": "With the lamp off, take a test photo at 10 seconds.",
+       "detail": "It should look black, and the histogram should be a thin spike at the far left."
+      }
+     ]
+    },
+    {
+     "title": "Take the photos",
+     "steps": [
+      {
+       "text": "Find the neon exposure.",
+       "detail": "Start at 10 seconds and use at least 5. The brightest lines should be clearly visible and must not blink as overexposed. Too dark is safer than too bright."
+      },
+      {
+       "text": "Photograph the neon bulb with the 2 second timer.",
+       "detail": "Save it as neon1.CR3. From here on, do not touch the focus ring or turn the camera off."
+      },
+      {
+       "text": "Swap in the filament bulb, 100 mm behind the paper.",
+       "warn": "These bulbs run on 120 V. Unplug the lamp before changing a bulb, and let the bulb cool first. The 40 W filament bulb gets hot enough to scorch paper. Keep it at least 100 mm from paper and card, and turn it on only for its photo."
+      },
+      {
+       "text": "Photograph the filament bulb.",
+       "detail": "Start at 1 second. Adjust until the histogram's brightest color ends between half and three quarters of the way across. Save it as bulb.CR3.",
+       "warn": "The 40 W filament bulb gets hot enough to scorch paper. Keep it at least 100 mm from paper and card, and turn it on only for its photo."
+      },
+      {
+       "text": "Swap in the fluorescent bulb, 50 mm behind the paper.",
+       "warn": "These bulbs run on 120 V. Unplug the lamp before changing a bulb, and let the bulb cool first. The 40 W filament bulb gets hot enough to scorch paper. Keep it at least 100 mm from paper and card, and turn it on only for its photo."
+      },
+      {
+       "text": "Let the fluorescent bulb warm up for 2 minutes."
+      },
+      {
+       "text": "Photograph the fluorescent bulb.",
+       "detail": "Start at 1 second and adjust the same way. Save it as fluor.CR3."
+      },
+      {
+       "text": "Swap the neon bulb back in.",
+       "warn": "These bulbs run on 120 V. Unplug the lamp before changing a bulb, and let the bulb cool first."
+      },
+      {
+       "text": "Photograph the neon bulb again.",
+       "detail": "Use the same exposure as the first neon photo. Save it as neon2.CR3."
+      },
+      {
+       "text": "Cover the slit."
+      },
+      {
+       "text": "Take a dark photo at the neon exposure time.",
+       "detail": "Save it as dark_neon.CR3."
+      },
+      {
+       "text": "Take a dark photo at the filament exposure time.",
+       "detail": "Save it as dark_bulb.CR3."
+      },
+      {
+       "text": "Take a dark photo at the fluorescent exposure time.",
+       "detail": "Save it as dark_fluor.CR3."
+      }
+     ]
+    },
+    {
+     "title": "Read the photos",
+     "steps": [
+      {
+       "text": "Put all seven files in a new folder, stage-1/photos.",
+       "detail": "neon1, neon2, bulb, fluor, dark_neon, dark_bulb and dark_fluor, all .CR3."
+      },
+      {
+       "text": "Ask Claude to run the program on the photos.",
+       "who": "claude"
+      },
+      {
+       "text": "Record whether stage 1 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "Grating film, 1000 lines per mm, 2 sheets",
+     "where": "https://www.edmundoptics.com/p/25400-linesinch-6quot-x-12quot-sheets-2pack/4621/",
+     "note": "Edmund 40-267"
+    },
+    {
+     "name": "2 neon flicker flame bulbs, 3 W",
+     "where": "https://www.lightbulbs.com/product/satco-03657",
+     "note": "Satco S3657"
+    },
+    {
+     "name": "Clear filament bulb, 40 W",
+     "where": "https://www.lightbulbs.com/product/westinghouse-04001",
+     "note": "Westinghouse 04001"
+    },
+    {
+     "name": "Spiral fluorescent bulb, 23 W",
+     "where": "https://www.lightbulbs.com/product/longstar-00432",
+     "note": "Longstar 00432"
+    },
+    {
+     "name": "Razor blades, black card, black tape, tracing paper",
+     "note": "Estimate, any local store"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 2,
+   "title": "Prove one sphere",
+   "why": "Test the homemade coating, one of the least proven parts.",
+   "passIf": "An R5 raw photo of the opening is even within 2%.",
+   "ifFails": "Recoat with the lab paint, then consider factory spheres.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 2 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 2.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Order the stage 2 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Print the sphere."
+      },
+      {
+       "text": "Coat the inside of the sphere."
+      },
+      {
+       "text": "Take an R5 raw photo of the sphere's opening."
+      },
+      {
+       "text": "Ask Claude to check the photo for evenness.",
+       "who": "claude"
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 2 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "3D printer",
+     "note": "Estimate."
+    },
+    {
+     "name": "Black PETG filament"
+    },
+    {
+     "name": "Pigment-grade barium sulfate"
+    },
+    {
+     "name": "Matte acrylic varnish"
+    },
+    {
+     "name": "Airbrush",
+     "note": "Estimate"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 3,
+   "title": "Prove the deep red light",
+   "why": "Red has the thinnest margin: 9.5 cd/m² is needed, and 9 to 48 is predicted.",
+   "passIf": "At 0.4 A, the photodiode reads 4 mV or more at the 7.0 mm hole across 10 kΩ, and the stage 1 rig puts the center between 660 and 672 nm.",
+   "ifFails": "Return or swap the filter, or recoat the sphere.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 3 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 3.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Order the stage 3 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Mount the red LED, lens and filter on the sphere.",
+       "warn": "Never power an LED outside its housing while anyone can look at it."
+      },
+      {
+       "text": "Read the photodiode in millivolts with red at 0.4 A."
+      },
+      {
+       "text": "Photograph the red light with the stage 1 rig."
+      },
+      {
+       "text": "Ask Claude to find the center wavelength.",
+       "who": "claude"
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 3 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "DIN 6160 text",
+     "note": "Still an open question"
+    },
+    {
+     "name": "Red filter, 671 nm",
+     "note": "Edmund Optics, 12.5 mm"
+    },
+    {
+     "name": "Deep red LED on a star board",
+     "note": "Luxeon SP-01-D2"
+    },
+    {
+     "name": "LED lens",
+     "note": "Thorlabs ACL2520U-A"
+    },
+    {
+     "name": "Plain FDS100 photodiode"
+    },
+    {
+     "name": "5 V supply, UL listed",
+     "note": "Estimate"
+    },
+    {
+     "name": "Resistors"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 4,
+   "title": "Prove the dividing line",
+   "why": "Show that the two halves meet with no visible gap.",
+   "passIf": "In R5 photos through the eyepiece, the gap is under 0.07 mm and each half is even within 2%. Leakage is under 0.1%.",
+   "ifFails": "Realign, then rework the mirror mount.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 4 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 4.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Order the stage 4 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Mount the knife-edge mirror and the eyepiece lens."
+      },
+      {
+       "text": "Take R5 photos through the eyepiece."
+      },
+      {
+       "text": "Measure the leakage from one half to the other."
+      },
+      {
+       "text": "Ask Claude to check the gap and the evenness.",
+       "who": "claude"
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 4 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "Knife-edge mirror",
+     "note": "Thorlabs MRAK25-G01"
+    },
+    {
+     "name": "Eyepiece lens, 200 mm",
+     "note": "Thorlabs AC254-200-A"
+    },
+    {
+     "name": "7.0 mm field hole and 3 mm eye hole",
+     "note": "Estimate"
+    },
+    {
+     "name": "Lime LED",
+     "note": "Luxeon SR-01-L1"
+    },
+    {
+     "name": "LED lens",
+     "note": "Thorlabs ACL2520U-A"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 5,
+   "title": "Prove the electronics",
+   "why": "Show that the lights hold steady and the lid shuts everything off.",
+   "passIf": "Each channel drifts under 0.5% in an hour on the Fluke 289, and opening the lid kills every light.",
+   "ifFails": "Fix it on the second board.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 5 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 5.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Decide whether to upload the board files for a firm quote.",
+       "detail": "This sends the design to an outside company, so it is your step."
+      },
+      {
+       "text": "Order the stage 5 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Load the controller program."
+      },
+      {
+       "text": "Log each channel for one hour on the Fluke 289."
+      },
+      {
+       "text": "Open the lid and check that every light goes off."
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 5 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "2 assembled circuit boards",
+     "note": "Estimate"
+    },
+    {
+     "name": "Controller, knobs and sensors",
+     "note": "Estimate"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 6,
+   "title": "Finish the anomaloscope",
+   "why": "Complete the box and make it safe for a person to look in.",
+   "passIf": "Every eye safety and calibration check in the plan passes.",
+   "ifFails": "Nobody looks in until it does.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 6 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 6.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Order the stage 6 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Fit the green and yellow filters."
+      },
+      {
+       "text": "Label every LED, filter, wire and connector with a printed word."
+      },
+      {
+       "text": "Ask Claude to recalculate the safety limits for the detector you bought.",
+       "detail": "The limits in the plan are only for the Thorlabs FDS100-CAL.",
+       "who": "claude"
+      },
+      {
+       "text": "Run the full eye safety check in the plan.",
+       "detail": "Use the light detector, never an eye.",
+       "warn": "Nobody looks into the box until every line of this check has passed."
+      },
+      {
+       "text": "Run the calibration checks in the plan.",
+       "warn": "Nobody looks into the box until the eye safety check has passed."
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 6 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "Green and yellow filters",
+     "note": "Edmund Optics, 550 and 589 nm"
+    },
+    {
+     "name": "Lime LED"
+    },
+    {
+     "name": "LED lens"
+    },
+    {
+     "name": "Base and stand",
+     "note": "Estimate"
+    },
+    {
+     "name": "White adaptation lamp",
+     "note": "Estimate"
+    },
+    {
+     "name": "Newport 818-SL/DB detector",
+     "note": "Still an open question"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 7,
+   "title": "Start the ZWO spectrometer",
+   "why": "Move from the R5 to the camera other builders can copy.",
+   "passIf": "It focuses at infinity and repeats the stage 1 test.",
+   "ifFails": "Return the camera or the lens.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 7 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 7.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Ask the camera seller whether a C-mount lens reaches infinity focus with that adapter."
+      },
+      {
+       "text": "Order the stage 7 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Fit the lens to the camera with the adapter."
+      },
+      {
+       "text": "Check that it focuses at infinity."
+      },
+      {
+       "text": "Repeat the stage 1 test with this camera."
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 7 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "ZWO ASI183MM camera"
+    },
+    {
+     "name": "Computar 35 mm lens",
+     "note": "V3522-MPZ"
+    },
+    {
+     "name": "T2 to C/CS adapter"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 8,
+   "title": "Finish the spectrometer",
+   "why": "Tighten the measured wavelengths from about 0.4 nm to 0.20 nm.",
+   "passIf": "All seven spectrometer checks pass.",
+   "ifFails": "After two rounds of fixes, buy the Thorlabs CCT11.",
+   "groups": [
+    {
+     "title": "Get ready",
+     "steps": [
+      {
+       "text": "Decide whether to buy the stage 8 parts.",
+       "detail": "Every purchase needs your yes first."
+      },
+      {
+       "text": "Ask Claude to write the detailed steps for stage 8.",
+       "detail": "The plan has the parts and the pass limit. The one-action steps are not written yet.",
+       "who": "claude"
+      },
+      {
+       "text": "Order the stage 8 parts.",
+       "detail": "The Parts page lists them."
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      },
+      {
+       "text": "Print the spectrometer parts."
+      },
+      {
+       "text": "Assemble the spectrometer."
+      },
+      {
+       "text": "Run the seven checks in spectrometer/README.md."
+      },
+      {
+       "text": "Photograph the finished stage for the build log."
+      },
+      {
+       "text": "Record whether stage 8 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "name": "Slit, 0.025 mm x 3 mm",
+     "note": "Edmund 58-541"
+    },
+    {
+     "name": "Collimator lens",
+     "note": "Edmund 47-641"
+    },
+    {
+     "name": "Grating, 1200 lines per mm",
+     "note": "Thorlabs GT25-12"
+    },
+    {
+     "name": "Adapter lens",
+     "note": "Newport KPX582"
+    },
+    {
+     "name": "Shelf"
+    },
+    {
+     "name": "Plate, lamps and small parts",
+     "note": "Estimate"
+    }
+   ],
+   "results": []
+  }
+ ],
+ "decisions": [
+  {
+   "text": "Stage 1 goes ahead.",
+   "why": "It tests the program on real photos.",
+   "topic": "Buying",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Use the Canon RF 50mm f/1.8 STM for stage 1.",
+   "why": "Already on hand, and it is the focal length the rig was simulated with.",
+   "topic": "Stage 1",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Use screw-in neon flicker flame bulbs.",
+   "why": "Estimated far brighter than an indicator lamp, and nothing needs 120 V wiring.",
+   "topic": "Stage 1",
+   "by": "Claude",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Use a 0.3 mm slit in stage 1.",
+   "why": "About three times the light of 0.1 mm, for almost no added blur.",
+   "topic": "Stage 1",
+   "by": "Claude",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Aim for instrument-grade quality.",
+   "why": "Spot people who may need color vision assistance before they realize it.",
+   "topic": "Goal",
+   "by": "Bobb"
+  },
+  {
+   "text": "It must be safe for every volunteer.",
+   "why": "Above all else. No light is powered where someone can look at it until the safety check passes.",
+   "topic": "Goal",
+   "by": "Bobb"
+  },
+  {
+   "text": "Make it easy for a community to copy.",
+   "why": "The build will be filmed and released publicly.",
+   "topic": "Goal",
+   "by": "Bobb"
+  },
+  {
+   "text": "Version one tests red-green vision only.",
+   "why": "A blue-yellow test needs new lights and a new blue-light safety check. It waits for version two.",
+   "topic": "Goal",
+   "by": "Bobb"
+  },
+  {
+   "text": "Gene tests are optional and never required.",
+   "why": "They answer a different question: which cone genes are there.",
+   "topic": "Goal",
+   "by": "Bobb"
+  },
+  {
+   "text": "Include a wire-sorting test, but do not require it.",
+   "why": "Useful, but separate from the match.",
+   "topic": "Goal",
+   "by": "Bobb"
+  },
+  {
+   "text": "Buy tools instead of borrowing.",
+   "why": "They should serve later projects too.",
+   "topic": "Buying",
+   "by": "Bobb"
+  },
+  {
+   "text": "Build in eight stages, each with a pass or stop rule.",
+   "why": "The three riskiest things are tested before the large purchases.",
+   "topic": "Buying",
+   "by": "Claude"
+  },
+  {
+   "text": "Lights are 550 nm green, 589 nm yellow and 671 nm red.",
+   "why": "Each goes through a 10 nm wide filter. 99% of simulated builds meet the standard's limits.",
+   "topic": "Light",
+   "by": "Claude"
+  },
+  {
+   "text": "LED current is steady, never pulsed.",
+   "why": "No flicker.",
+   "topic": "Light",
+   "by": "Claude"
+  },
+  {
+   "text": "Build the spectrometer instead of buying one.",
+   "why": "It has seven pass or fail checks.",
+   "topic": "Spectrometer",
+   "by": "Bobb"
+  },
+  {
+   "text": "Use a dedicated ZWO ASI183MM camera.",
+   "why": "It keeps the R5 free, and others can afford to copy it.",
+   "topic": "Spectrometer",
+   "by": "Bobb"
+  },
+  {
+   "text": "Use the Computar 35 mm lens.",
+   "why": "It covers 427 to 698 nm on the small sensor.",
+   "topic": "Spectrometer",
+   "by": "Bobb"
+  },
+  {
+   "text": "Accept photos of 1 to 3 minutes for the box's lights.",
+   "why": "The lights are dim. Live readings still work for bright sources.",
+   "topic": "Spectrometer",
+   "by": "Bobb"
+  }
+ ],
+ "questions": [
+  {
+   "text": "Buy the Newport 818-SL/DB light detector?",
+   "detail": "Claude recommends it. A typical match would be known within 1.2 points instead of 2.1. It is in the stage 6 budget."
+  },
+  {
+   "text": "Buy the DIN 6160 text?",
+   "detail": "The limits used so far come from published papers. It is in the stage 3 budget."
+  },
+  {
+   "text": "Offer community builders a cheap photodiode calibrated against one Newport detector?",
+   "detail": "Lets other builders skip the expensive detector."
+  },
+  {
+   "text": "Make a second, cheaper community version?",
+   "detail": "It would share the circuit and software."
+  },
+  {
+   "text": "Which license should the project be released under?",
+   "detail": "Needed before the public release."
+  }
+ ]
+}

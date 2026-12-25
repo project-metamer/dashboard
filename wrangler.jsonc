@@ -1,0 +1,7 @@
+// Tells Cloudflare to serve the site folder at this address. There is no server code.
+{
+  "name": "metamer",
+  "compatibility_date": "2026-12-24",
+  "assets": { "directory": "./site" },
+  "routes": [{ "pattern": "metamer.simurghworks.com", "custom_domain": true }]
+}

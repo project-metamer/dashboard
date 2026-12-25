@@ -1,0 +1,142 @@
+{
+ "format": 2,
+ "rev": 1,
+ "project": "Example project",
+ "owner": "Owner",
+ "about": "A small example. Replace it by editing data/tracker.json.",
+ "source": "the example file",
+ "planLink": "",
+ "stages": [
+  {
+   "id": 1,
+   "title": "Build a birdhouse",
+   "why": "Find out whether the cut list is right.",
+   "budget": 20,
+   "passIf": "The roof sits flat with no gap.",
+   "ifFails": "Sand the edges and fit it again.",
+   "repeatFrom": 3,
+   "groups": [
+    {
+     "title": "Order the parts",
+     "anyOrder": true,
+     "steps": [
+      {
+       "id": "s1.1.1",
+       "text": "Buy one pine board.",
+       "part": "p1.1"
+      },
+      {
+       "id": "s1.1.2",
+       "text": "Buy a box of screws.",
+       "part": "p1.2"
+      }
+     ]
+    },
+    {
+     "title": "Check what arrived",
+     "steps": [
+      {
+       "id": "s1.2.1",
+       "text": "Wait for the parts to arrive.",
+       "kind": "wait"
+      }
+     ]
+    },
+    {
+     "title": "Build and test",
+     "steps": [
+      {
+       "id": "s1.3.1",
+       "text": "Cut the board.",
+       "warn": "Wear eye protection."
+      },
+      {
+       "id": "s1.3.2",
+       "text": "Screw the walls together."
+      },
+      {
+       "id": "s1.3.3",
+       "text": "Record whether stage 1 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "id": "p1.1",
+     "name": "Pine board",
+     "price": 12,
+     "status": "to order"
+    },
+    {
+     "id": "p1.2",
+     "name": "Box of screws",
+     "price": 8,
+     "status": "to order"
+    }
+   ],
+   "results": []
+  },
+  {
+   "id": 2,
+   "title": "Hang it up",
+   "why": "See whether birds use it.",
+   "budget": 5,
+   "passIf": "It holds still in the wind.",
+   "ifFails": "Use a thicker hook.",
+   "repeatFrom": 1,
+   "groups": [
+    {
+     "title": "Hang it",
+     "steps": [
+      {
+       "id": "s2.1.1",
+       "text": "Screw in the hook."
+      },
+      {
+       "id": "s2.1.2",
+       "text": "Record whether stage 2 passed.",
+       "kind": "result"
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "id": "p2.1",
+     "name": "Hook",
+     "price": 5,
+     "status": "to order"
+    }
+   ],
+   "results": []
+  }
+ ],
+ "decisions": [
+  {
+   "id": "d1",
+   "text": "Use pine.",
+   "why": "It is easy to cut. A board costs $12.",
+   "topic": "Material",
+   "by": "Owner",
+   "public": true
+  }
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "text": "Paint it ($9)?",
+   "detail": "Paint may keep birds away.",
+   "public": true
+  }
+ ],
+ "notes": [],
+ "history": [],
+ "settings": {
+  "theme": "dusk",
+  "text": "normal",
+  "hideMoney": false,
+  "publicPrices": false
+ }
+}
