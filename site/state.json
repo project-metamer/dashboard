@@ -3,7 +3,8 @@
  "owner": "Bobb",
  "about": "A homemade, documented anomaloscope: a box that measures red-green color vision by matching a red and green mixture to a yellow light.",
  "updated": "2026-12-25",
- "prices": false,
+ "prices": true,
+ "partsNote": "Plans leave out shipping, tax and the $1,156 of measuring tools. Many prices are estimates.",
  "stages": [
   {
    "id": 1,
@@ -11,6 +12,7 @@
    "why": "Find out whether the spectrometer program works on a real photo.",
    "passIf": "The program prints PASS on all four lines: 12 or more neon lines used, blur 1.2 nm or less, movement 0.3 nm or less, and all three mercury lines within 0.5 nm.",
    "ifFails": "Check focus, exposure and film flatness, then repeat once. If it fails again, stop and send Claude the photos. Fixing the program costs nothing.",
+   "budget": 41,
    "groups": [
     {
      "title": "Order the parts",
@@ -33,7 +35,7 @@
       },
       {
        "text": "Get razor blades, black card, black tape and tracing paper from a local store.",
-       "detail": "2 single-edge blades."
+       "detail": "2 single-edge blades. About $6 in all."
       },
       {
        "text": "Find a lamp that holds a bare bulb upright.",
@@ -259,26 +261,31 @@
     {
      "name": "Grating film, 1000 lines per mm, 2 sheets",
      "where": "https://www.edmundoptics.com/p/25400-linesinch-6quot-x-12quot-sheets-2pack/4621/",
-     "note": "Edmund 40-267"
+     "note": "Edmund 40-267",
+     "price": 19.75
     },
     {
      "name": "2 neon flicker flame bulbs, 3 W",
      "where": "https://www.lightbulbs.com/product/satco-03657",
-     "note": "Satco S3657"
+     "note": "Satco S3657",
+     "price": 6.78
     },
     {
      "name": "Clear filament bulb, 40 W",
      "where": "https://www.lightbulbs.com/product/westinghouse-04001",
-     "note": "Westinghouse 04001"
+     "note": "Westinghouse 04001",
+     "price": 1.89
     },
     {
      "name": "Spiral fluorescent bulb, 23 W",
      "where": "https://www.lightbulbs.com/product/longstar-00432",
-     "note": "Longstar 00432"
+     "note": "Longstar 00432",
+     "price": 6.29
     },
     {
      "name": "Razor blades, black card, black tape, tracing paper",
-     "note": "Estimate, any local store"
+     "note": "Estimate, any local store",
+     "price": 6
     }
    ],
    "results": []
@@ -288,14 +295,15 @@
    "title": "Prove one sphere",
    "why": "Test the homemade coating, one of the least proven parts.",
    "passIf": "An R5 raw photo of the opening is even within 2%.",
-   "ifFails": "Recoat with the lab paint, then consider factory spheres.",
+   "ifFails": "Recoat with the lab paint, then consider factory spheres. The paint is $280.",
+   "budget": 290,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 2 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $290 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 2.",
@@ -341,7 +349,8 @@
    "parts": [
     {
      "name": "3D printer",
-     "note": "Estimate."
+     "note": "Estimate. $200 to $220.",
+     "price": 220
     },
     {
      "name": "Black PETG filament"
@@ -354,7 +363,8 @@
     },
     {
      "name": "Airbrush",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 20
     }
    ],
    "results": []
@@ -365,13 +375,14 @@
    "why": "Red has the thinnest margin: 9.5 cd/m² is needed, and 9 to 48 is predicted.",
    "passIf": "At 0.4 A, the photodiode reads 4 mV or more at the 7.0 mm hole across 10 kΩ, and the stage 1 rig puts the center between 660 and 672 nm.",
    "ifFails": "Return or swap the filter, or recoat the sphere.",
+   "budget": 375,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 3 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $375 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 3.",
@@ -418,26 +429,32 @@
    "parts": [
     {
      "name": "DIN 6160 text",
-     "note": "Still an open question"
+     "note": "Still an open question",
+     "price": 98
     },
     {
      "name": "Red filter, 671 nm",
-     "note": "Edmund Optics, 12.5 mm"
+     "note": "Edmund Optics, 12.5 mm",
+     "price": 186
     },
     {
      "name": "Deep red LED on a star board",
-     "note": "Luxeon SP-01-D2"
+     "note": "Luxeon SP-01-D2",
+     "price": 9
     },
     {
      "name": "LED lens",
-     "note": "Thorlabs ACL2520U-A"
+     "note": "Thorlabs ACL2520U-A",
+     "price": 36
     },
     {
-     "name": "Plain FDS100 photodiode"
+     "name": "Plain FDS100 photodiode",
+     "price": 18
     },
     {
      "name": "5 V supply, UL listed",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 20
     },
     {
      "name": "Resistors"
@@ -451,13 +468,14 @@
    "why": "Show that the two halves meet with no visible gap.",
    "passIf": "In R5 photos through the eyepiece, the gap is under 0.07 mm and each half is even within 2%. Leakage is under 0.1%.",
    "ifFails": "Realign, then rework the mirror mount.",
+   "budget": 315,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 4 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $315 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 4.",
@@ -503,23 +521,28 @@
    "parts": [
     {
      "name": "Knife-edge mirror",
-     "note": "Thorlabs MRAK25-G01"
+     "note": "Thorlabs MRAK25-G01",
+     "price": 156
     },
     {
      "name": "Eyepiece lens, 200 mm",
-     "note": "Thorlabs AC254-200-A"
+     "note": "Thorlabs AC254-200-A",
+     "price": 95
     },
     {
      "name": "7.0 mm field hole and 3 mm eye hole",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 15
     },
     {
      "name": "Lime LED",
-     "note": "Luxeon SR-01-L1"
+     "note": "Luxeon SR-01-L1",
+     "price": 14
     },
     {
      "name": "LED lens",
-     "note": "Thorlabs ACL2520U-A"
+     "note": "Thorlabs ACL2520U-A",
+     "price": 36
     }
    ],
    "results": []
@@ -530,13 +553,14 @@
    "why": "Show that the lights hold steady and the lid shuts everything off.",
    "passIf": "Each channel drifts under 0.5% in an hour on the Fluke 289, and opening the lid kills every light.",
    "ifFails": "Fix it on the second board.",
+   "budget": 295,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 5 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $295 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 5.",
@@ -582,11 +606,13 @@
    "parts": [
     {
      "name": "2 assembled circuit boards",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 250
     },
     {
      "name": "Controller, knobs and sensors",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 45
     }
    ],
    "results": []
@@ -597,13 +623,14 @@
    "why": "Complete the box and make it safe for a person to look in.",
    "passIf": "Every eye safety and calibration check in the plan passes.",
    "ifFails": "Nobody looks in until it does.",
+   "budget": 1230,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 6 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $1,230 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 6.",
@@ -656,25 +683,31 @@
    "parts": [
     {
      "name": "Green and yellow filters",
-     "note": "Edmund Optics, 550 and 589 nm"
+     "note": "Edmund Optics, 550 and 589 nm",
+     "price": 372
     },
     {
-     "name": "Lime LED"
+     "name": "Lime LED",
+     "price": 14
     },
     {
-     "name": "LED lens"
+     "name": "LED lens",
+     "price": 36
     },
     {
      "name": "Base and stand",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 120
     },
     {
      "name": "White adaptation lamp",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 15
     },
     {
      "name": "Newport 818-SL/DB detector",
-     "note": "Still an open question"
+     "note": "Still an open question",
+     "price": 675
     }
    ],
    "results": []
@@ -685,13 +718,14 @@
    "why": "Move from the R5 to the camera other builders can copy.",
    "passIf": "It focuses at infinity and repeats the stage 1 test.",
    "ifFails": "Return the camera or the lens.",
+   "budget": 1165,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 7 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $1,165 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 7.",
@@ -735,14 +769,17 @@
    ],
    "parts": [
     {
-     "name": "ZWO ASI183MM camera"
+     "name": "ZWO ASI183MM camera",
+     "price": 629
     },
     {
      "name": "Computar 35 mm lens",
-     "note": "V3522-MPZ"
+     "note": "V3522-MPZ",
+     "price": 524
     },
     {
-     "name": "T2 to C/CS adapter"
+     "name": "T2 to C/CS adapter",
+     "price": 11
     }
    ],
    "results": []
@@ -752,14 +789,15 @@
    "title": "Finish the spectrometer",
    "why": "Tighten the measured wavelengths from about 0.4 nm to 0.20 nm.",
    "passIf": "All seven spectrometer checks pass.",
-   "ifFails": "After two rounds of fixes, buy the Thorlabs CCT11.",
+   "ifFails": "After two rounds of fixes, buy the Thorlabs CCT11. It costs $3,531.",
+   "budget": 820,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 8 parts.",
-       "detail": "Every purchase needs your yes first."
+       "detail": "About $820 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 8.",
@@ -801,26 +839,32 @@
    "parts": [
     {
      "name": "Slit, 0.025 mm x 3 mm",
-     "note": "Edmund 58-541"
+     "note": "Edmund 58-541",
+     "price": 158
     },
     {
      "name": "Collimator lens",
-     "note": "Edmund 47-641"
+     "note": "Edmund 47-641",
+     "price": 127
     },
     {
      "name": "Grating, 1200 lines per mm",
-     "note": "Thorlabs GT25-12"
+     "note": "Thorlabs GT25-12",
+     "price": 246
     },
     {
      "name": "Adapter lens",
-     "note": "Newport KPX582"
+     "note": "Newport KPX582",
+     "price": 23
     },
     {
-     "name": "Shelf"
+     "name": "Shelf",
+     "price": 87
     },
     {
      "name": "Plate, lamps and small parts",
-     "note": "Estimate"
+     "note": "Estimate",
+     "price": 180
     }
    ],
    "results": []
@@ -829,7 +873,7 @@
  "decisions": [
   {
    "text": "Stage 1 goes ahead.",
-   "why": "It tests the program on real photos.",
+   "why": "It tests the program on real photos. It costs about $41.",
    "topic": "Buying",
    "by": "Bobb",
    "date": "2026-12-25"
@@ -893,13 +937,13 @@
   },
   {
    "text": "Buy tools instead of borrowing.",
-   "why": "They should serve later projects too.",
+   "why": "They should serve later projects too. About $5,000 each is a soft ceiling.",
    "topic": "Buying",
    "by": "Bobb"
   },
   {
    "text": "Build in eight stages, each with a pass or stop rule.",
-   "why": "The three riskiest things are tested before the large purchases.",
+   "why": "The three riskiest things are tested before the large purchases. Those tests cost about $710.",
    "topic": "Buying",
    "by": "Claude"
   },
@@ -917,7 +961,7 @@
   },
   {
    "text": "Build the spectrometer instead of buying one.",
-   "why": "It has seven pass or fail checks.",
+   "why": "It has seven pass or fail checks. It costs about $1,985 against $3,531.",
    "topic": "Spectrometer",
    "by": "Bobb"
   },
@@ -942,16 +986,16 @@
  ],
  "questions": [
   {
-   "text": "Buy the Newport 818-SL/DB light detector?",
+   "text": "Buy the Newport 818-SL/DB light detector ($675)?",
    "detail": "Claude recommends it. A typical match would be known within 1.2 points instead of 2.1. It is in the stage 6 budget."
   },
   {
-   "text": "Buy the DIN 6160 text?",
+   "text": "Buy the DIN 6160 text ($98)?",
    "detail": "The limits used so far come from published papers. It is in the stage 3 budget."
   },
   {
    "text": "Offer community builders a cheap photodiode calibrated against one Newport detector?",
-   "detail": "Lets other builders skip the expensive detector."
+   "detail": "Lets other builders skip the expensive detector. It costs $675."
   },
   {
    "text": "Make a second, cheaper community version?",

@@ -7,6 +7,8 @@ let doc, stageId;
 
 const link = (url, text) => /^https:\/\//.test(url || "") ? h("a", { href: url, rel: "noreferrer" }, text) : text;
 
+const total = what => doc.stages.reduce((n, s) => n + (what === "paid" ? s.parts.reduce((m, p) => m + (p.paid || 0), 0) : s.budget), 0);
+
 function hero() {
   const s = current(doc);
   if (!s) return h("div.now.hero", h("div.field-side", field(1, "The two halves match")), h("div.step-side", h("h1", `All ${doc.stages.length} stages passed.`), h("p.detail", doc.about)));
@@ -30,7 +32,7 @@ function stages() {
           h("div.body", h("ul.steps", g.steps.map(x => h("li" + (x === now ? ".is-now" : ""), h("span.mark", x.done ? "Done" : x === now ? "Next" : "To do"),
             h("div", x === now ? h("b", x.text) : x.text, x.who === "claude" && h("span.tag", "Claude (AI) does this")),
             h("div.extra", x.detail && h("p", x.detail), x.warn && h("p", h("b", "Stop: "), x.warn)))))))),
-          h("details", h("summary", "Parts", h("span.num", String(s.parts.length))), h("div.body", h("ul.steps", s.parts.map(p => h("li", h("span.mark", doc.prices ? p.price == null ? "Not listed" : money(p.price) : "Part"), h("div", link(p.where, p.name)), p.note && h("div.extra", p.note))))))))));
+          h("details", h("summary", "Parts", h("span.num", String(s.parts.length))), h("div.body", h("ul.steps", s.parts.map(p => h("li", h("span.mark", doc.prices ? p.price == null ? "Not listed" : money(p.price) : "Part"), h("div", link(p.where, p.name)), (p.note || p.paid != null) && h("div.extra", p.note && h("p", p.note), p.paid != null && h("p", `Paid ${money(p.paid)}`)))))))))));
 }
 function decisions() {
   return h("section", { id: "decisions" }, h("h2", "Decisions"), h("p.soft.lead", `${doc.owner} decides. Drafts by Claude, an AI, are marked and open to change.`),
@@ -46,9 +48,9 @@ function who() {
 }
 function draw() {
   const day = root.dataset.theme === "day";
-  $("bar").replaceChildren(h("span.name", doc.project), h("nav.row", { "aria-label": "On this page" }, h("a", { href: "#stages" }, "Stages"), h("a", { href: "#decisions" }, "Decisions"), h("a", { href: "#who" }, "Who does what")),
+  $("bar").replaceChildren(h("span.name", doc.project), h("nav.row", { "aria-label": "On this page" }, h("a", { href: "#stages" }, "Stages"), doc.prices && h("a", { href: "#money" }, "Money"), h("a", { href: "#decisions" }, "Decisions"), h("a", { href: "#who" }, "Who does what")),
     h("button.cam", { onclick: () => { root.dataset.theme = day ? "dusk" : "day"; try { localStorage.theme = root.dataset.theme; } catch {} draw(); document.querySelector(".cam").focus(); } }, day ? "Darker" : "Lighter"));
-  $("main").replaceChildren(hero(), stages(), ...(doc.prices ? [h("section", h("h2", "Money"), bars(doc))] : []), decisions(), who());
+  $("main").replaceChildren(hero(), stages(), ...(doc.prices ? [h("section", { id: "money" }, h("h2", `${money(total("paid"))} paid of about ${money(total("budget"))}`), doc.partsNote && h("p.soft.lead", doc.partsNote), bars(doc))] : []), decisions(), who());
 }
 try {
   if (localStorage.theme === "day") root.dataset.theme = "day";
