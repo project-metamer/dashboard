@@ -1,5 +1,12 @@
 {
  "project": "Project Metamer",
+ "maker": {
+  "name": "Simurgh Works",
+  "word": "Simurgh",
+  "script": "سیمرغ",
+  "lang": "fa",
+  "ipa": "[s̪iˈmo̞ɾɢ̥]"
+ },
  "owner": "Bobb",
  "about": "A homemade, documented anomaloscope: a box that measures red-green color vision by matching a red and green mixture to a yellow light.",
  "updated": "2026-12-26",

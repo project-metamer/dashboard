@@ -1,5 +1,5 @@
 // The whole page is drawn from one document, fetched from the Go side.
-import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry, phases, stageName, aiTable, aiTotal, aiLine, aiMeaning } from "./shared.js";
+import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry, phases, stageName, aiTable, aiTotal, aiLine, aiMeaning, nameplate } from "./shared.js";
 
 const inApp = /wails/.test(location.href);
 let doc, page = "now", stageId = null, asking = null, toast = null, scene = 0;
@@ -408,7 +408,7 @@ function drawToast() {
 function draw() {
   document.documentElement.dataset.theme = doc.settings.theme;
   document.documentElement.dataset.text = doc.settings.text;
-  $("bar").replaceChildren(h("span.name", doc.project), h("nav", { "aria-label": "Pages" }, Object.entries(pages).filter(([k]) => k !== "public").map(([k, [t]]) => h("button", { "aria-current": k === page && "page", onclick: () => go(k) }, t))), h("button.pub", { "aria-current": page === "public" && "page", onclick: () => go("public") }, "Publish website"), h("button.cam", { onclick: openCamera }, "On camera"));
+  $("bar").replaceChildren(nameplate(doc), h("nav", { "aria-label": "Pages" }, Object.entries(pages).filter(([k]) => k !== "public").map(([k, [t]]) => h("button", { "aria-current": k === page && "page", onclick: () => go(k) }, t))), h("button.pub", { "aria-current": page === "public" && "page", onclick: () => go("public") }, "Publish website"), h("button.cam", { onclick: openCamera }, "On camera"));
   $("main").replaceChildren(...[pages[page][1]()].flat(9).filter(Boolean));
   drawToast();
   if (!$("camera").hidden) drawCamera();

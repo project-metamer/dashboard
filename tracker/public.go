@@ -19,6 +19,7 @@ import (
 
 type publicDoc struct {
 	Project   string           `json:"project"`
+	Maker     *Maker           `json:"maker,omitempty"`
 	Owner     string           `json:"owner"`
 	About     string           `json:"about"`
 	Updated   string           `json:"updated"`
@@ -124,7 +125,7 @@ func public(d *Doc, now time.Time) publicDoc {
 		text = func(s string) string { return s }
 	}
 	out := publicDoc{
-		Project: d.Project, Owner: d.Owner, About: text(d.About), Updated: now.Format("2006-01-02"), Prices: prices,
+		Project: d.Project, Maker: d.Maker, Owner: d.Owner, About: text(d.About), Updated: now.Format("2006-01-02"), Prices: prices,
 		Stages: []publicStage{}, Decisions: []publicDecision{}, Questions: []publicQuestion{},
 	}
 	if prices {

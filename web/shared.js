@@ -55,6 +55,14 @@ export function entry(m, extra = {}) {
     extra.tools);
 }
 
+// ---------- the name in the top bar ----------
+// The project, then who it is by and how to say that name.
+export function nameplate(doc) {
+  const m = doc.maker;
+  return h("div.name", h("b", doc.project), m && h("small", `by ${m.name}`,
+    m.ipa && h("span.say", `${m.word}: `, m.script && [h("bdi", { lang: m.lang }, m.script), " "], h("span.ipa", { lang: m.lang && `${m.lang}-fonipa` }, m.ipa))));
+}
+
 // ---------- the split circle ----------
 // The same view the instrument gives: the left half is the fixed yellow, the
 // right half brightens to meet it, and the line vanishes when they match.

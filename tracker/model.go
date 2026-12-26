@@ -8,6 +8,7 @@ type Doc struct {
 	Format    int        `json:"format"`
 	Rev       int        `json:"rev"`
 	Project   string     `json:"project"`
+	Maker     *Maker     `json:"maker,omitempty"`
 	Owner     string     `json:"owner"`
 	About     string     `json:"about"`
 	Source    string     `json:"source"`
@@ -21,6 +22,18 @@ type Doc struct {
 	History   []Event    `json:"history"`
 	Settings  Settings   `json:"settings"`
 	Publish   *Publish   `json:"publish,omitempty"`
+}
+
+// Maker is who the project is by, shown small under its name on every page and
+// on the public site, with how to say one word of the name.
+type Maker struct {
+	Name string `json:"name"`
+	// Word is the word explained, Script is how its own language writes it,
+	// Lang is that language's code and IPA is how to say it.
+	Word   string `json:"word,omitempty"`
+	Script string `json:"script,omitempty"`
+	Lang   string `json:"lang,omitempty"`
+	IPA    string `json:"ipa,omitempty"`
 }
 
 // Publish says where the public site goes. Without it, the site files are only

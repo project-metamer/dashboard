@@ -4,6 +4,8 @@ A calm project tracker for a build that goes in stages. It shows one next step a
 
 It was made for Project Metamer, a homemade anomaloscope. The program was written by Claude, an AI made by Anthropic, at the project owner's direction.
 
+Project Metamer is by Simurgh Works. Simurgh, the great bird of Persian legend, is سیمرغ [s̪iˈmo̞ɾɢ̥] in Persian.
+
 ## Build and run
 
 1. Install [Go](https://go.dev/dl).
@@ -11,7 +13,7 @@ It was made for Project Metamer, a homemade anomaloscope. The program was writte
 3. Run `.\build.ps1`.
 4. Open `bin\Metamer Dashboard.exe`, or `bin\Metamer Website.exe` for the browser version.
 
-The first run starts with a small example project. To track your own, close the program and edit `bin\data\tracker.json`.
+The first run starts with a small example project. To track your own, close the program and edit `bin\data\tracker.json`. An optional `maker` section puts a name, and how to say it, under the project name.
 
 The browser version also runs on macOS and Linux: `go run ./cmd/website`, with `METAMER_DATA` set to the folder where the data should go.
 
