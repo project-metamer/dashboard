@@ -2,7 +2,7 @@
  "project": "Project Metamer",
  "owner": "Bobb",
  "about": "A homemade, documented anomaloscope: a box that measures red-green color vision by matching a red and green mixture to a yellow light.",
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "prices": true,
  "partsNote": "Plans leave out shipping, tax and the $1,156 of measuring tools. Many prices are estimates.",
  "stages": [
@@ -261,7 +261,7 @@
     {
      "name": "Grating film, 1000 lines per mm, 2 sheets",
      "where": "https://www.edmundoptics.com/p/25400-linesinch-6quot-x-12quot-sheets-2pack/4621/",
-     "note": "Edmund 40-267",
+     "note": "Edmund 40-267. The store lists it as 25,400 lines per inch, which is the same.",
      "price": 19.75
     },
     {
@@ -374,15 +374,15 @@
    "title": "Prove the deep red light",
    "why": "Red has the thinnest margin: 9.5 cd/m² is needed, and 9 to 48 is predicted.",
    "passIf": "At 0.4 A, the photodiode reads 4 mV or more at the 7.0 mm hole across 10 kΩ, and the stage 1 rig puts the center between 660 and 672 nm.",
-   "ifFails": "Return or swap the filter, or recoat the sphere.",
-   "budget": 375,
+   "ifFails": "Return or swap the filter, or recoat the sphere. If red is still too dim, add a second red LED with its own lens and filter.",
+   "budget": 396,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 3 parts.",
-       "detail": "About $375 before shipping. Every purchase needs your yes first."
+       "detail": "About $396 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 3.",
@@ -403,8 +403,21 @@
        "kind": "wait"
       },
       {
+       "text": "Solder the keyed plug lead to the 5 V supply.",
+       "detail": "The steps are in design-draft-A/README.md. Keep the supply out of the wall socket."
+      },
+      {
+       "text": "Check the keyed plug with the Fluke 289 before it goes into anything.",
+       "detail": "Pass: 4.75 to 5.25 V, with plus on pin 1. Stop if it reads anything else."
+      },
+      {
        "text": "Mount the red LED, lens and filter on the sphere.",
+       "detail": "Cover the tube's shutter slot with black tape. The shutter is fitted at stage 5.",
        "warn": "Never power an LED outside its housing while anyone can look at it."
+      },
+      {
+       "text": "Check with the Fluke 289 that the LED loses its connection when it comes off its tube.",
+       "detail": "Keep the 5 V supply unplugged. Use diode test on the tube's cable. It reads the LED when seated, and open when the LED is drawn out 1 mm."
       },
       {
        "text": "Read the photodiode in millivolts with red at 0.4 A."
@@ -458,6 +471,16 @@
     },
     {
      "name": "Resistors"
+    },
+    {
+     "name": "Spring pins and brass screws for all three LED tubes",
+     "note": "Estimate. Mill-Max 0933 pins, 2 per tube. Each LED gets power only on its own tube",
+     "price": 15
+    },
+    {
+     "name": "Keyed plug and lead for the 5 V supply",
+     "note": "Molex Nano-Fit cable 45130-0210 and header 105309-1202. Ask the seller to confirm that they mate",
+     "price": 6
     }
    ],
    "results": []
@@ -550,17 +573,17 @@
   {
    "id": 5,
    "title": "Prove the electronics",
-   "why": "Show that the lights hold steady and the lid shuts everything off.",
-   "passIf": "Each channel drifts under 0.5% in an hour on the Fluke 289, and opening the lid kills every light.",
+   "why": "Show that the lights hold steady, and that the lid and the PLC can each shut everything off.",
+   "passIf": "Each channel drifts under 0.5% in an hour on the Fluke 289. Opening the lid kills every light and shuts all three shutter blades, and so does stopping the PLC.",
    "ifFails": "Fix it on the second board.",
-   "budget": 295,
+   "budget": 1406,
    "groups": [
     {
      "title": "Get ready",
      "steps": [
       {
        "text": "Decide whether to buy the stage 5 parts.",
-       "detail": "About $295 before shipping. Every purchase needs your yes first."
+       "detail": "About $1,406 before shipping. Every purchase needs your yes first."
       },
       {
        "text": "Ask Claude to write the detailed steps for stage 5.",
@@ -585,13 +608,33 @@
        "kind": "wait"
       },
       {
-       "text": "Load the controller program."
+       "text": "Load the program for the chip on the board.",
+       "detail": "The steps are in design-draft-A/software/README.md. The program is written."
+      },
+      {
+       "text": "Write the PLC program and load it.",
+       "detail": "You write this one by hand. design-draft-A/software/PLC-SPEC.md lists everything it must do."
+      },
+      {
+       "text": "Run the ten PLC checks at the end of PLC-SPEC.md.",
+       "detail": "Lines 1 to 9 come before the safety check, with the LED cables unplugged. Line 10 comes after calibration."
       },
       {
        "text": "Log each channel for one hour on the Fluke 289."
       },
       {
        "text": "Open the lid and check that every light goes off."
+      },
+      {
+       "text": "Lift the lid and check that all three shutter blades close.",
+       "detail": "The PLC should show SHUTTER CLOSED within 2 seconds."
+      },
+      {
+       "text": "Hold one shutter blade open, lift the lid, and check that the PLC locks the lights off.",
+       "detail": "This proves that a jam is noticed."
+      },
+      {
+       "text": "Stop the PLC and check that every light goes off."
       },
       {
        "text": "Photograph the finished stage for the build log."
@@ -610,9 +653,64 @@
      "price": 250
     },
     {
-     "name": "Controller, knobs and sensors",
+     "name": "Sensors and small parts",
      "note": "Estimate",
-     "price": 45
+     "price": 33
+    },
+    {
+     "name": "Productivity1000 PLC and its power module",
+     "note": "P1-540 $237 and P1-01DC $59, from AutomationDirect. PLC chosen by Bobb, models by Claude",
+     "price": 296
+    },
+    {
+     "name": "PLC input module and knob counter module",
+     "note": "P1-16ND3 $49 with terminal block P2-RTB $10, and P1-02HSC $86. 12 inputs stay spare for version 2. Models by Claude",
+     "price": 145
+    },
+    {
+     "name": "PLC output module",
+     "note": "P1-16TR $105 with terminal block P2-RTB $10. 12 outputs stay spare for version 2. Models by Claude",
+     "price": 115
+    },
+    {
+     "name": "24 V supply for the PLC",
+     "note": "PSL-24-030. Goes in its own enclosure, not the light box",
+     "price": 51
+    },
+    {
+     "name": "Safety relay",
+     "note": "Dold LG5925-48-61-24. Approved by Bobb",
+     "price": 143
+    },
+    {
+     "name": "Magnetic lid switch",
+     "note": "IDEM MPR-114005. Approved by Bobb",
+     "price": 100
+    },
+    {
+     "name": "Resistor, 47 ohm, 2 W",
+     "note": "Estimate. Keeps the safety relay contact reliable",
+     "price": 1
+    },
+    {
+     "name": "2 rotary encoders for the knobs",
+     "note": "Lika A41S-0100-HZCP6-AL2, from AutomationDirect. They need no pull-up resistors, as Bobb asked. Picked by Claude",
+     "price": 220
+    },
+    {
+     "name": "Adapter for the PLC cable",
+     "note": "DFRobot DFR0845, isolated RS-485. Picked by Claude",
+     "price": 20
+    },
+    {
+     "name": "Chip programmer",
+     "note": "Adafruit UPDI Friend. Picked by Claude",
+     "price": 7
+    },
+    {
+     "name": "Lid shutter: rods, springs, steel weight, aluminum sheet, 3 small switches",
+     "note": "Estimate. Closes a blade in every LED tube when the lid lifts",
+     "price": 25
     }
    ],
    "results": []
@@ -900,6 +998,13 @@
    "date": "2026-12-25"
   },
   {
+   "text": "Use 1000 lines per mm grating film in stage 1.",
+   "why": "The same as 25,400 lines per inch. In simulation the program refused 21 of 24 rigs with 500 lines per mm film, and none with this one. The reason was written down after the choice.",
+   "topic": "Stage 1",
+   "by": "Claude",
+   "date": "2026-12-25"
+  },
+  {
    "text": "Aim for instrument-grade quality.",
    "why": "Spot people who may need color vision assistance before they realize it.",
    "topic": "Goal",
@@ -943,7 +1048,7 @@
   },
   {
    "text": "Build in eight stages, each with a pass or stop rule.",
-   "why": "The three riskiest things are tested before the large purchases. Those tests cost about $710.",
+   "why": "The three riskiest things are tested before the large purchases. Those tests cost about $730.",
    "topic": "Buying",
    "by": "Claude"
   },
@@ -978,10 +1083,79 @@
    "by": "Bobb"
   },
   {
-   "text": "Accept photos of 1 to 3 minutes for the box's lights.",
-   "why": "The lights are dim. Live readings still work for bright sources.",
+   "text": "Photograph the box's three lights for about 20 seconds each.",
+   "why": "Green and yellow are turned up to full drive for this check only. Red stays at its testing level, because extra heat could move its color. Simulated worst error is 0.08 nm against a 0.20 nm target. This replaces photos of 1 to 3 minutes.",
    "topic": "Spectrometer",
    "by": "Bobb"
+  },
+  {
+   "text": "Keep a second red LED as the stage 3 backup.",
+   "why": "It would give about 1.9 times the red light if the first LED is too dim. It would cost about $232 for the LED, lens and filter, plus a change to the board and sphere. Nothing is bought unless stage 3 needs it.",
+   "topic": "Light",
+   "by": "Bobb"
+  },
+  {
+   "text": "First PLC choice, since replaced: an LS Electric XGB, model XEM-DR14H2.",
+   "why": "It counts from 0, but it is programmed by address instead of by tag. Bobb chose the Productivity1000 instead.",
+   "topic": "Controls",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Add a safety relay and a rated lid switch.",
+   "why": "The box should be as safe as we can make it. The lid gets a second, separate way to cut the LED power. The two parts cost $243.",
+   "topic": "Controls",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Each LED gets power only while it sits on its own tube.",
+   "why": "A bare LED is bright enough to be painful up close. The power cable ends at two spring pins fixed in the tube, so an LED off its tube has nothing feeding it.",
+   "topic": "Eye safety",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Let the PLC do as much as it can, and expose the microcontroller as little as possible.",
+   "why": "The PLC reads the knobs and buttons, runs the test and decides the light levels. One chip on the board sets the 16-bit levels, reads the light sensors and can turn everything off. It has no USB. Bobb chose the direction, and Claude drafted the details. The chip and laptop programs are written and tested on a simulated board. The PLC program is not written.",
+   "topic": "Controls",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "A shutter linked to the lid blocks all three lights when the lid lifts.",
+   "why": "It blocks the light with springs and a weight, even if every electrical cutoff fails. Two signals tell the PLC if it jams. The parts cost about $25.",
+   "topic": "Eye safety",
+   "by": "Bobb",
+   "date": "2026-12-25"
+  },
+  {
+   "text": "Replace the 5 V barrel jack with a keyed plug that ordinary adapters do not fit.",
+   "why": "A 12 V adapter can no longer be plugged in by mistake. The plug is a Molex Nano-Fit, soldered to the 5 V supply's own lead. Bobb had the idea, and Claude picked the part and drew it.",
+   "topic": "Eye safety",
+   "by": "Bobb",
+   "date": "2026-12-26"
+  },
+  {
+   "text": "Add an input module and an output module to the PLC now.",
+   "why": "The input and output modules leave 12 inputs and 12 outputs spare for version 2. Claude picked the models.",
+   "topic": "Controls",
+   "by": "Bobb",
+   "date": "2026-12-26"
+  },
+  {
+   "text": "Bobb writes the whole PLC program by hand.",
+   "why": "No AI for this part. Claude wrote only the list of what the program must do.",
+   "topic": "Controls",
+   "by": "Bobb",
+   "date": "2026-12-26"
+  },
+  {
+   "text": "Use an AutomationDirect Productivity1000 PLC, programmed with tags.",
+   "why": "Bobb would rather have lists that start at 1 than program by address. PLCs with tags that also count from 0 cost about $860 or more, or had uncertain prices. This set costs about $556.",
+   "topic": "Controls",
+   "by": "Bobb",
+   "date": "2026-12-26"
   }
  ],
  "questions": [
