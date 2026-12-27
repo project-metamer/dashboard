@@ -27,14 +27,19 @@ const (
 )
 
 type chatRecord struct {
-	Format   int            `json:"format"`
-	About    string         `json:"about"`
-	Copied   string         `json:"copied"`
-	Messages []*chatMessage `json:"messages"`
+	Format int    `json:"format"`
+	About  string `json:"about"`
+	Copied string `json:"copied"`
+	// Threads holds the title of each thread, by the id of its first message.
+	Threads  map[string]string `json:"threads,omitempty"`
+	Messages []*chatMessage    `json:"messages"`
 }
 
 type chatMessage struct {
 	ID string `json:"id"`
+	// Thread is the id of the message this one was written under. It is empty
+	// in the main chat, which also holds the first message of every thread.
+	Thread string `json:"thread,omitempty"`
 	// SHA256 is the checksum of the message's words, as UTF-8.
 	SHA256 string `json:"sha256"`
 	// Raw is everything the chat service returned for this message.
@@ -67,13 +72,16 @@ type rawChat struct {
 }
 
 type chatReview struct {
-	Rev   int                  `json:"rev"`
-	Marks map[string]*chatMark `json:"marks"`
+	Rev int `json:"rev"`
+	// Titles are the thread titles as they were when the owner approved.
+	Titles map[string]string    `json:"titles,omitempty"`
+	Marks  map[string]*chatMark `json:"marks"`
 }
 
 type chatMark struct {
 	Show bool `json:"show"`
-	// Cuts are exact pieces of the text to hold back from a shown message.
+	// Cuts are exact pieces of the text, or whole file names, to hold back
+	// from a shown message.
 	Cuts []string `json:"cuts,omitempty"`
 	// By is who made this choice. Why is for the owner only.
 	By  string `json:"by"`
@@ -104,8 +112,14 @@ type ChatLine struct {
 	Edited    bool           `json:"edited,omitempty"`
 	Notice    bool           `json:"notice,omitempty"`
 	Pieces    []ChatPiece    `json:"pieces"`
-	Files     []string       `json:"files,omitempty"`
+	Files     []ChatPiece    `json:"files,omitempty"`
 	Reactions []ChatReaction `json:"reactions,omitempty"`
+	// Thread is the id of the message this one was written under.
+	Thread string `json:"thread,omitempty"`
+	// Title is set on the first message of a thread.
+	Title string `json:"title,omitempty"`
+	// TitleOK means the owner approved that title.
+	TitleOK bool `json:"titleOK,omitempty"`
 	// State is "show", "hold" or "new", which has not been judged.
 	State    string   `json:"state"`
 	Cuts     []string `json:"cuts,omitempty"`
@@ -126,20 +140,50 @@ func sum(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// words returns what a person sees in the chat. App notices are stored as
-// JSON with internal details, and only their wording is ever shown.
-func (r *rawChat) words() (text string, notice bool) {
-	if r.Author == "user" {
+// notice is an app notice. The service stores these as JSON, mixed with
+// internal details, and only the parts named here are ever shown.
+type notice struct {
+	Kind     string `json:"kind"`
+	Text     string `json:"text"`
+	Tool     string `json:"tool"`
+	Content  string `json:"content"`
+	Decision *struct {
+		Question string `json:"question"`
+		Options  []struct {
+			Label       string `json:"label"`
+			Consequence string `json:"consequence"`
+		} `json:"options"`
+	} `json:"decision"`
+	DecisionID string `json:"decision_id"`
+	ChosenBy   string `json:"chosen_by"`
+	Option     *int   `json:"option_index"`
+}
+
+func (r *rawChat) notice() *notice {
+	n := &notice{}
+	if r.Author == "user" || json.Unmarshal([]byte(r.Body), n) != nil || n.Kind == "" {
+		return nil
+	}
+	return n
+}
+
+// words returns what a person sees in the chat.
+func (r *rawChat) words() (text string, isNotice bool) {
+	n := r.notice()
+	if n == nil {
 		return r.Body, false
 	}
-	var n struct {
-		Kind string `json:"kind"`
-		Text string `json:"text"`
+	text = n.Text
+	if n.Tool == "send_message" && n.Content != "" {
+		text += "\n\n" + n.Content
 	}
-	if json.Unmarshal([]byte(r.Body), &n) == nil && n.Kind != "" {
-		return n.Text, true
+	if n.Decision != nil {
+		text += "\n\n" + n.Decision.Question
+		for _, o := range n.Decision.Options {
+			text += "\n- " + o.Label + ": " + o.Consequence
+		}
 	}
-	return r.Body, false
+	return text, true
 }
 
 func (r *rawChat) files() (names []string) {
@@ -155,11 +199,12 @@ func (r *rawChat) judged() string {
 	return sum(string(b))
 }
 
-// cutUp splits text into pieces. It reports false if a cut is not in the text.
-func cutUp(text string, cuts []string) ([]ChatPiece, bool) {
+// cutUp splits text into pieces. It reports false if a cut is neither in the
+// text nor the name of a file.
+func cutUp(text string, files, cuts []string) ([]ChatPiece, bool) {
 	held := make([]bool, len(text))
 	for _, c := range cuts {
-		found := false
+		found := slices.Contains(files, c)
 		for i := 0; c != "" && i+len(c) <= len(text); i++ {
 			if text[i:i+len(c)] == c {
 				found = true
@@ -218,13 +263,28 @@ func (s *Store) readChat() (*chatRecord, *chatReview, error) {
 
 func chatView(rec *chatRecord, rev *chatReview, owner string) *Chat {
 	c := &Chat{Rev: rev.Rev, Copied: rec.Copied, Lines: []ChatLine{}}
+	asked := map[string]*notice{}
+	replies := map[string][]ChatLine{}
 	for _, m := range rec.Messages {
 		var r rawChat
 		json.Unmarshal(m.Raw, &r)
-		text, notice := r.words()
-		l := ChatLine{ID: m.ID, By: "Claude", At: r.At, Edited: r.Edited != "", Notice: notice, Files: r.files(), State: "new"}
+		text, isNotice := r.words()
+		l := ChatLine{ID: m.ID, By: "Claude", At: r.At, Edited: r.Edited != "", Notice: isNotice, State: "new", Thread: m.Thread, Title: rec.Threads[m.ID]}
+		l.TitleOK = l.Title != "" && rev.Titles[m.ID] == l.Title
 		if r.Author == "user" {
 			l.By = owner
+		}
+		if n := r.notice(); n != nil {
+			if n.Decision != nil {
+				asked[m.ID] = n
+			}
+			// The service files a choice under Claude. The owner made it.
+			if q := asked[n.DecisionID]; n.ChosenBy != "" {
+				l.By = owner
+				if q != nil && n.Option != nil && *n.Option >= 0 && *n.Option < len(q.Decision.Options) {
+					text += ": " + q.Decision.Options[*n.Option].Label
+				}
+			}
 		}
 		for _, x := range r.Reactions {
 			if x.Agent {
@@ -234,10 +294,11 @@ func chatView(rec *chatRecord, rev *chatReview, owner string) *Chat {
 				l.Reactions = append(l.Reactions, ChatReaction{x.Emoji, owner})
 			}
 		}
-		l.Pieces, _ = cutUp(text, nil)
+		names := r.files()
+		l.Pieces, _ = cutUp(text, names, nil)
 		// A mark made for other words does not count.
 		if k := rev.Marks[m.ID]; k != nil && k.Of == r.judged() {
-			if p, ok := cutUp(text, k.Cuts); ok {
+			if p, ok := cutUp(text, names, k.Cuts); ok {
 				l.Pieces, l.Cuts, l.MarkedBy, l.Why, l.Check, l.Approved = p, k.Cuts, k.By, k.Why, k.Check, k.Approved != ""
 				l.State = "hold"
 				if k.Show {
@@ -245,7 +306,20 @@ func chatView(rec *chatRecord, rev *chatReview, owner string) *Chat {
 				}
 			}
 		}
-		c.Lines = append(c.Lines, l)
+		for _, f := range names {
+			l.Files = append(l.Files, ChatPiece{Text: f, Cut: slices.Contains(l.Cuts, f)})
+		}
+		if m.Thread != "" {
+			replies[m.Thread] = append(replies[m.Thread], l)
+		} else {
+			c.Lines = append(c.Lines, l)
+		}
+	}
+	// Each thread follows its first message.
+	main := c.Lines
+	c.Lines = make([]ChatLine, 0, len(rec.Messages))
+	for _, l := range main {
+		c.Lines = append(append(c.Lines, l), replies[l.ID]...)
 	}
 	return c
 }
@@ -312,17 +386,20 @@ func (s *Store) DoChat(o ChatOp) (*Chat, error) {
 				rev.Marks[l.ID].Approved = s.now().Format(time.RFC3339)
 			}
 		}
+		rev.Titles = rec.Threads
 	case "withdraw":
 		for _, k := range rev.Marks {
 			k.Approved = ""
 		}
+		rev.Titles = nil
 	default:
 		i := slices.IndexFunc(now.Lines, func(l ChatLine) bool { return l.ID == o.ID })
 		if i < 0 {
 			return nil, errMissing
 		}
+		m := slices.IndexFunc(rec.Messages, func(m *chatMessage) bool { return m.ID == o.ID })
 		var r rawChat
-		json.Unmarshal(rec.Messages[i].Raw, &r)
+		json.Unmarshal(rec.Messages[m].Raw, &r)
 		k := rev.Marks[o.ID]
 		if now.Lines[i].State == "new" {
 			k = &chatMark{Of: r.judged()}
@@ -334,7 +411,7 @@ func (s *Store) DoChat(o ChatOp) (*Chat, error) {
 			k.Show, k.Check, k.Why = false, false, ""
 		case "cut":
 			text, _ := r.words()
-			if strings.TrimSpace(o.Text) == "" || !strings.Contains(text, o.Text) {
+			if strings.TrimSpace(o.Text) == "" || !strings.Contains(text, o.Text) && !slices.Contains(r.files(), o.Text) {
 				return nil, errors.New("select some words in that message first")
 			}
 			k.Show = true
@@ -387,9 +464,39 @@ type publicEntry struct {
 	Notice    bool           `json:"notice,omitempty"`
 	Edited    bool           `json:"edited,omitempty"`
 	Pieces    []ChatPiece    `json:"pieces,omitempty"`
-	Files     []string       `json:"files,omitempty"`
+	Files     []ChatPiece    `json:"files,omitempty"`
 	Reactions []ChatReaction `json:"reactions,omitempty"`
 	Waiting   int            `json:"waiting,omitempty"`
+	// Thread holds what was written under this message.
+	Thread *publicThread `json:"thread,omitempty"`
+}
+
+type publicThread struct {
+	Title    string        `json:"title,omitempty"`
+	Messages []publicEntry `json:"messages"`
+}
+
+// addWaiting counts one more message the owner has not looked over.
+func addWaiting(list []publicEntry) []publicEntry {
+	if n := len(list); n > 0 && list[n-1].Waiting > 0 && list[n-1].Thread == nil {
+		list[n-1].Waiting++
+		return list
+	}
+	return append(list, publicEntry{Waiting: 1})
+}
+
+// withoutCuts empties the pieces that are held back. It reports whether any
+// words are left.
+func withoutCuts(in []ChatPiece) (out []ChatPiece, left bool) {
+	for _, p := range in {
+		if p.Cut {
+			p.Text = ""
+		} else if strings.TrimSpace(p.Text) != "" {
+			left = true
+		}
+		out = append(out, p)
+	}
+	return out, left
 }
 
 // public returns nil until the owner has approved something.
@@ -398,44 +505,68 @@ func (c *Chat) public(owner string) *publicChat {
 		return nil
 	}
 	out := &publicChat{Owner: owner}
-	for _, l := range c.Lines {
+	var thread *publicThread
+	for i, l := range c.Lines {
+		list := &out.Messages
+		if l.Thread != "" {
+			list = &thread.Messages
+		}
 		if !l.Approved {
-			if n := len(out.Messages); n > 0 && out.Messages[n-1].Waiting > 0 {
-				out.Messages[n-1].Waiting++
-			} else {
+			*list = addWaiting(*list)
+		} else {
+			*list = append(*list, l.public())
+		}
+		if l.Thread == "" && i+1 < len(c.Lines) && c.Lines[i+1].Thread != "" {
+			// A first message that is waiting stands alone, so its thread has
+			// somewhere to go.
+			if !l.Approved && out.Messages[len(out.Messages)-1].Waiting > 1 {
+				out.Messages[len(out.Messages)-1].Waiting--
 				out.Messages = append(out.Messages, publicEntry{Waiting: 1})
 			}
-			continue
-		}
-		e := publicEntry{By: l.By, Date: dateOf(l.At)}
-		left := false
-		for _, p := range l.Pieces {
-			if p.Cut {
-				p.Text = ""
-			} else if strings.TrimSpace(p.Text) != "" {
-				left = true
+			thread = &publicThread{}
+			// The title may say what a held message was about.
+			if l.TitleOK && l.Approved && l.State == "show" {
+				thread.Title = l.Title
 			}
-			e.Pieces = append(e.Pieces, p)
+			out.Messages[len(out.Messages)-1].Thread = thread
 		}
-		if l.State != "show" || len(l.Cuts) > 0 && !left {
-			e.Held, e.Pieces = true, nil
-		} else {
-			e.Notice, e.Edited, e.Files, e.Reactions = l.Notice, l.Edited, l.Files, l.Reactions
-		}
-		out.Messages = append(out.Messages, e)
 	}
 	return out
 }
 
+// public is an approved message as the website shows it.
+func (l *ChatLine) public() publicEntry {
+	e := publicEntry{By: l.By, Date: dateOf(l.At)}
+	pieces, left := withoutCuts(l.Pieces)
+	if l.State != "show" || len(l.Cuts) > 0 && !left {
+		e.Held = true
+		return e
+	}
+	e.Pieces, e.Notice, e.Edited, e.Reactions = pieces, l.Notice, l.Edited, l.Reactions
+	e.Files, _ = withoutCuts(l.Files)
+	return e
+}
+
 // ---------- adding messages ----------
 
-const recordAbout = "Every message in the project chat, as the chat service returned it. " +
-	"raw is the full message. sha256 is the checksum of its body as UTF-8 text. " +
+const recordAbout = "Every message in the project chat and in its threads, as the chat service returned it. " +
+	"raw is the full message. thread is the message it was written under, and threads holds the titles. sha256 is the checksum of its body as UTF-8 text. " +
 	"Times are to the second. For an edited message the service gives only the newest words, so older ones are kept only if they were copied before the edit."
 
-// ChatPage finds the messages in a page of the chat: either the service's own
-// answer or a tool's saved copy of it.
-func ChatPage(b []byte) ([]json.RawMessage, error) {
+// ChatPage is one page of the chat: messages of the main chat or of one
+// thread, or a list of threads with their titles.
+type ChatPage struct {
+	Thread   string            `json:"thread_id"`
+	Messages []json.RawMessage `json:"messages"`
+	Sessions []struct {
+		Thread string `json:"thread_id"`
+		Title  string `json:"title"`
+	} `json:"sessions"`
+}
+
+// ReadChatPage finds the page in the service's own answer or in a tool's
+// saved copy of it.
+func ReadChatPage(b []byte) (*ChatPage, error) {
 	var saved []struct {
 		Text string `json:"text"`
 	}
@@ -446,11 +577,9 @@ func ChatPage(b []byte) ([]json.RawMessage, error) {
 		if b[i] != '{' {
 			continue
 		}
-		var page struct {
-			Messages []json.RawMessage `json:"messages"`
-		}
-		if json.NewDecoder(strings.NewReader(string(b[i:]))).Decode(&page) == nil && page.Messages != nil {
-			return page.Messages, nil
+		p := &ChatPage{}
+		if json.NewDecoder(strings.NewReader(string(b[i:]))).Decode(p) == nil && (p.Messages != nil || p.Sessions != nil) {
+			return p, nil
 		}
 	}
 	return nil, errors.New("no messages found")
@@ -458,7 +587,7 @@ func ChatPage(b []byte) ([]json.RawMessage, error) {
 
 // AddChat adds new messages and updates ones already there. Nothing is ever
 // removed, and words that were edited since the last copy are kept.
-func (s *Store) AddChat(raw []json.RawMessage) (added, edited int, err error) {
+func (s *Store) AddChat(pages ...*ChatPage) (added, edited int, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	unlock, err := s.lock()
@@ -473,7 +602,7 @@ func (s *Store) AddChat(raw []json.RawMessage) (added, edited int, err error) {
 		return 0, 0, err
 	}
 	at := s.now().UTC().Format(time.RFC3339)
-	rec.Format, rec.About, rec.Copied = 1, recordAbout, at
+	rec.Format, rec.About, rec.Copied = 2, recordAbout, at
 	have := map[string]*chatMessage{}
 	when := map[string]string{}
 	body := map[string]string{}
@@ -483,25 +612,49 @@ func (s *Store) AddChat(raw []json.RawMessage) (added, edited int, err error) {
 		json.Unmarshal(m.Raw, &r)
 		note(m, r)
 	}
-	for _, x := range raw {
-		var r rawChat
-		if err := json.Unmarshal(x, &r); err != nil {
-			return 0, 0, err
+	if rec.Threads == nil {
+		rec.Threads = map[string]string{}
+	}
+	// The main chat goes first, because it holds each thread's first message.
+	pages = slices.Clone(pages)
+	slices.SortStableFunc(pages, func(a, b *ChatPage) int { return strings.Compare(a.Thread, b.Thread) })
+	for _, p := range pages {
+		for _, t := range p.Sessions {
+			rec.Threads[t.Thread] = t.Title
 		}
-		if r.ID == "" || r.At == "" {
-			return 0, 0, errors.New("a message has no id or time")
+		if p.Thread != "" && have[p.Thread] == nil {
+			return 0, 0, fmt.Errorf("the first message of thread %s is not in the record, so add the main chat too", p.Thread)
 		}
-		m := have[r.ID]
-		if m == nil {
-			m = &chatMessage{ID: r.ID}
-			rec.Messages = append(rec.Messages, m)
-			added++
-		} else if old := body[r.ID]; old != r.Body {
-			m.Earlier = append(m.Earlier, chatEarlier{SHA256: sum(old), Body: old, Until: at})
-			edited++
+		for _, x := range p.Messages {
+			var r rawChat
+			if err := json.Unmarshal(x, &r); err != nil {
+				return 0, 0, err
+			}
+			if r.ID == "" || r.At == "" {
+				return 0, 0, errors.New("a message has no id or time")
+			}
+			if r.ID == p.Thread {
+				continue
+			}
+			m := have[r.ID]
+			if m == nil {
+				m = &chatMessage{ID: r.ID, Thread: p.Thread}
+				rec.Messages = append(rec.Messages, m)
+				added++
+			} else if m.Thread != p.Thread {
+				return 0, 0, fmt.Errorf("message %s is in two places", r.ID)
+			} else if old := body[r.ID]; old != r.Body {
+				m.Earlier = append(m.Earlier, chatEarlier{SHA256: sum(old), Body: old, Until: at})
+				edited++
+			}
+			m.Raw, m.SHA256 = x, sum(r.Body)
+			note(m, r)
 		}
-		m.Raw, m.SHA256 = x, sum(r.Body)
-		note(m, r)
+	}
+	for id := range rec.Threads {
+		if have[id] == nil {
+			return 0, 0, fmt.Errorf("the first message of thread %s is not in the record, so add the main chat too", id)
+		}
 	}
 	slices.SortStableFunc(rec.Messages, func(a, b *chatMessage) int { return strings.Compare(when[a.ID], when[b.ID]) })
 	b, err := json.MarshalIndent(rec, "", " ")
@@ -549,7 +702,7 @@ func (s *Store) DraftChat(d ChatDraft) error {
 		if named {
 			seen++
 			text, _ := r.words()
-			if _, ok := cutUp(text, x.Cuts); !ok {
+			if _, ok := cutUp(text, r.files(), x.Cuts); !ok {
 				return fmt.Errorf("a cut is not in message %s", m.ID)
 			}
 		}

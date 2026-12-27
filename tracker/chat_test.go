@@ -11,14 +11,19 @@ import (
 	"time"
 )
 
-func page(t *testing.T, msgs ...map[string]any) []json.RawMessage {
+func page(t *testing.T, msgs ...map[string]any) *ChatPage {
 	t.Helper()
-	b, _ := json.Marshal(map[string]any{"messages": msgs})
+	return pageOf(t, map[string]any{"messages": msgs}, len(msgs))
+}
+
+func pageOf(t *testing.T, answer map[string]any, n int) *ChatPage {
+	t.Helper()
+	b, _ := json.Marshal(answer)
 	// The way a tool saves the service's answer.
 	saved, _ := json.Marshal([]map[string]string{{"type": "text", "text": "Some {words} first.\n" + string(b) + "\nand after"}})
-	out, err := ChatPage(saved)
-	if err != nil || len(out) != len(msgs) {
-		t.Fatalf("%d messages, %v", len(out), err)
+	out, err := ReadChatPage(saved)
+	if err != nil || len(out.Messages) != n {
+		t.Fatalf("%+v, %v", out, err)
 	}
 	return out
 }
@@ -179,7 +184,7 @@ func TestDraftKeepsOwnersChoices(t *testing.T) {
 }
 
 func TestCutUp(t *testing.T) {
-	p, ok := cutUp("aXbcXd", []string{"X", "bc"})
+	p, ok := cutUp("aXbcXd", nil, []string{"X", "bc"})
 	if b, _ := json.Marshal(p); !ok || string(b) != `[{"text":"a"},{"text":"XbcX","cut":true},{"text":"d"}]` {
 		t.Errorf("%s %v", b, ok)
 	}
@@ -191,5 +196,74 @@ func TestNoChatRecord(t *testing.T) {
 	Handler(s, pages).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/chat", nil))
 	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != "null" {
 		t.Error(w.Code, w.Body)
+	}
+}
+
+func TestThreads(t *testing.T) {
+	s := chatStore(t)
+	choice := func(id, body string) map[string]any { return msg(id, "agent", body) }
+	inner := msg("m6", "user", "Inside, SECRET-TWO")
+	inner["attached_outputs"] = []map[string]string{{"filename": "SECRET-NAME.md"}, {"filename": "open.md"}}
+	sub := pageOf(t, map[string]any{"thread_id": "m2", "messages": []map[string]any{
+		msg("m2", "agent", "SECRET-HELD"), inner,
+		choice("m7", `{"kind":"activity","tool":"ask_decision","text":"Asked","decision":{"question":"Which one?","options":[{"label":"Red","consequence":"warm"},{"label":"Blue","consequence":"cold"}]}}`),
+		choice("m8", `{"kind":"activity","tool":"decide","text":"Chose","decision_id":"m7","chosen_by":"SECRET-ID","option_index":1}`),
+		choice("m9", `{"kind":"activity","tool":"send_message","text":"From helper","content":"Please check","session_id":"SECRET-ID"}`),
+	}}, 5)
+	titles := pageOf(t, map[string]any{"sessions": []map[string]string{{"thread_id": "m2", "title": "SECRET-TITLE"}}}, 0)
+	if n, _, err := s.AddChat(titles, sub); err != nil || n != 4 {
+		t.Fatal(n, err)
+	}
+	c, _ := s.Chat()
+	var ids []string
+	for _, l := range c.Lines {
+		ids = append(ids, l.ID)
+	}
+	if got := strings.Join(ids, " "); got != "m1 m2 m6 m7 m8 m9 m3 m4" {
+		t.Error("order:", got)
+	}
+	if l := c.Lines[4]; l.Pieces[0].Text != "Chose: Blue" || l.By == "Claude" {
+		t.Errorf("%+v", l)
+	}
+	for _, id := range []string{"m6", "m7", "m8", "m9"} {
+		c = chatDo(t, s, ChatOp{Op: "show", ID: id})
+	}
+	chatDo(t, s, ChatOp{Op: "cut", ID: "m6", Text: "SECRET-TWO"})
+	c = chatDo(t, s, ChatOp{Op: "cut", ID: "m6", Text: "SECRET-NAME.md"})
+	// The first message is still waiting, so its thread stays but its title does not.
+	chatDo(t, s, ChatOp{Op: "approve", Rev: c.Rev})
+	got := everything(t, s)
+	for _, w := range []string{"Inside, ", "open.md", "Which one?", "Blue: cold", "Chose: Blue", "Please check"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("%q is missing", w)
+		}
+	}
+	if strings.Contains(got, "SECRET") {
+		t.Error("something held back was published")
+	}
+	// A title is public only as it was approved.
+	chatDo(t, s, ChatOp{Op: "cut", ID: "m2", Text: "SECRET-HELD"})
+	c = chatDo(t, s, ChatOp{Op: "hold", ID: "m2"})
+	chatDo(t, s, ChatOp{Op: "approve", Rev: c.Rev})
+	if strings.Contains(everything(t, s), "SECRET") {
+		t.Error("the title of a held message was published")
+	}
+	rename := func(name string) {
+		if _, _, err := s.AddChat(pageOf(t, map[string]any{"sessions": []map[string]string{{"thread_id": "m2", "title": name}}}, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rename("Good title")
+	c = chatDo(t, s, ChatOp{Op: "show", ID: "m2"})
+	chatDo(t, s, ChatOp{Op: "approve", Rev: c.Rev})
+	if !strings.Contains(everything(t, s), "Good title") {
+		t.Error("the approved title is missing")
+	}
+	rename("Later title")
+	if strings.Contains(everything(t, s), "Later title") {
+		t.Error("a title was published without approval")
+	}
+	if _, _, err := s.AddChat(pageOf(t, map[string]any{"thread_id": "gone", "messages": []map[string]any{msg("m5", "user", "x")}}, 1)); err == nil {
+		t.Error("accepted a thread whose first message is missing")
 	}
 }

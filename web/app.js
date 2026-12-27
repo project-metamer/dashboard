@@ -1,9 +1,10 @@
 // The whole page is drawn from one document, fetched from the Go side.
-import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry, phases, stageName, aiTable, aiTotal, aiLine, aiMeaning, nameplate } from "./shared.js";
+import { h, steps, lastResult, passed, failed, doneCount, share, started, current, stateWord, money, day, when, paid, by, nextStep, field, bars, entry, phases, stageName, aiTable, aiTotal, aiLine, aiMeaning, nameplate, thread } from "./shared.js";
 
 const inApp = /wails/.test(location.href);
 let doc, page = "now", stageId = null, asking = null, toast = null, scene = 0;
 let chat = null, chatError = "", showing = null;
+const openThreads = new Set();
 const drafts = new Map(), opened = new Map();
 const $ = id => document.getElementById(id);
 
@@ -303,13 +304,25 @@ function selectedIn(id) {
   return box.contains(r.startContainer) && box.contains(r.endContainer) ? r.toString() : "";
 }
 const short = t => { const s = t.replace(/\s+/g, " ").trim(); return s.length > 48 ? s.slice(0, 45) + "..." : s; };
+const threadName = l => l.thread && chat.lines.find(x => x.id === l.thread)?.title;
+// The whole chat, with each thread folded under the message that started it.
+function chatTree() {
+  const under = Map.groupBy(chat.lines.filter(l => l.thread), l => l.thread);
+  return chat.lines.filter(l => !l.thread).flatMap(l => {
+    const kids = under.get(l.id);
+    if (!kids) return [chatItem(l)];
+    const fold = thread(l.title, kids.length, openThreads.has(l.id), open => open ? openThreads.add(l.id) : openThreads.delete(l.id), h("ul", kids.map(chatItem)));
+    return [chatItem(l), fold];
+  });
+}
 function chatItem(l) {
   const act = (o, said, text) => () => chatOp({ op: o, id: l.id, text }, said);
   const state = l.state === "new" ? "Not looked at yet. It stays private." : l.state === "hold" ? `Viewers see "Removed by ${doc.owner}".` : l.cuts?.length ? `Viewers see "removed by ${doc.owner}" in place of the crossed-out words.` : "Viewers see all of it.";
   const who = l.markedBy && (l.markedBy === "Claude" ? "Claude's suggestion" : `${l.markedBy}'s choice`);
-  const li = entry(l, { when: when(l.at), cut: p => h("mark", p.text), tools: [
+  const li = entry(l, { when: when(l.at) + (threadName(l) && showing !== "all" ? `, in the thread "${threadName(l)}"` : ""), cut: p => h("mark", p.text), tools: [
     h("p.state", state), who && h("p.by", `${who}${l.why ? ": " + l.why : ""}.${l.approved ? " Approved." : ""}`),
     l.cuts?.length > 0 && l.state === "show" && h("div.row", l.cuts.map(c => h("button.quiet", { onclick: act("uncut", "Put back.", c) }, `Put back "${short(c)}"`))),
+    l.state === "show" && l.files?.some(f => !f.cut) && h("div.row", l.files.filter(f => !f.cut).map(f => h("button.quiet", { onclick: act("cut", "That file name is held back.", f.text) }, `Hold back the name "${short(f.text)}"`))),
     h("div.row",
       l.check && h("button.main", { onclick: act("checked", "Kept as it is.") }, "Keep it like this"),
       (l.state !== "show" || l.cuts?.length > 0) && h("button", { onclick: act("show", "Viewers will see all of it.") }, "Show all of it"),
@@ -327,14 +340,14 @@ function chatPage() {
   const list = lists[showing][1], fresh = all.filter(l => l.state === "new").length;
   return h("div.chat",
     h("div.head", h("h1", "Chat record"),
-      h("p", `${all.length} messages are saved word for word on this computer. ${ok ? `${ok} are approved for the website.` : "None are approved for the website, so nothing from the chat is public."}`),
+      h("p", `${all.length} messages, threads included, are saved word for word on this computer. ${ok ? `${ok} are approved for the website.` : "None are approved for the website, so nothing from the chat is public."}`),
       h("p.soft", "Approving changes nothing online until you click Publish now. After that, treat it as permanent: people can copy it, and old versions stay visible on GitHub.")),
     h("div.row.first",
       ok < all.length - fresh && h("button.main.big", { onclick: () => chatOp({ op: "approve" }, "Approved. It goes online the next time you publish.") }, "Approve for the website"),
       ok > 0 && h("a.button.big", { href: PREVIEW + "chat.html", target: "_blank", rel: "noreferrer", onclick: openOutside(PREVIEW + "chat.html") }, "See what viewers get"),
       ok > 0 && h("button.quiet", { onclick: () => chatOp({ op: "withdraw" }, "Approval taken back. Publish to take it off the website.") }, "Take the approval back")),
     h("div.row.picks", { role: "group", "aria-label": "Choose what to list" }, Object.entries(lists).map(([k, [t, x]]) => h("button", { "aria-pressed": String(k === showing), onclick: () => { showing = k; draw(); } }, `${t}: ${x.length}`))),
-    list.length ? h("ul", list.map(chatItem)) : h("p.soft", showing === "check" ? "Nothing left to check." : "Nothing here."));
+    list.length ? h("ul", showing === "all" ? chatTree() : list.map(chatItem)) : h("p.soft", showing === "check" ? "Nothing left to check." : "Nothing here."));
 }
 
 // ---------- Settings ----------

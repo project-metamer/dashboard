@@ -1,4 +1,5 @@
-// chatrecord adds pages of the project chat to the private record, and can
+// chatrecord adds pages of the project chat, its threads and the list of
+// threads to the private record, and can
 // apply a first pass that says what to hold back. It approves nothing.
 //
 //	go run ./cmd/chatrecord -data <data folder> [-draft draft.json] page.json ...
@@ -23,20 +24,20 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	var all []json.RawMessage
+	var all []*tracker.ChatPage
 	for _, name := range flag.Args() {
 		b, err := os.ReadFile(name)
 		if err != nil {
 			log.Fatal(err)
 		}
-		page, err := tracker.ChatPage(b)
+		page, err := tracker.ReadChatPage(b)
 		if err != nil {
 			log.Fatalf("%s: %v", name, err)
 		}
-		all = append(all, page...)
+		all = append(all, page)
 	}
 	if len(all) > 0 {
-		added, edited, err := s.AddChat(all)
+		added, edited, err := s.AddChat(all...)
 		if err != nil {
 			log.Fatal(err)
 		}

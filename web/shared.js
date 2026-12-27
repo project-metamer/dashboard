@@ -50,9 +50,15 @@ export function entry(m, extra = {}) {
     h("p.by", h("b", m.by === "Claude" ? "Claude (AI)" : m.by), m.notice && " App notice", extra.when && ` ${extra.when}`, m.edited && " Edited later"),
     m.held ? h("p", h("span.gap", `Removed by ${extra.owner}`))
       : h("p.words", (m.pieces || []).map(p => p.cut ? (extra.cut || (() => h("span.gap", `removed by ${extra.owner}`)))(p) : p.text)),
-    !m.held && m.files?.length > 0 && h("p.by", `Files: ${m.files.join(", ")}`),
+    !m.held && m.files?.length > 0 && h("p.by", "Files: ", m.files.map((f, i) => [i > 0 && ", ", f.cut ? (extra.cut || (() => h("span.gap", `removed by ${extra.owner}`)))(f) : f.text])),
     !m.held && m.reactions?.length > 0 && h("p.by", m.reactions.map(r => `${r.by === "Claude" ? "Claude (AI)" : r.by} reacted ${r.emoji}`).join(". ")),
     extra.tools);
+}
+
+// What was written under one message, folded away until someone opens it.
+export function thread(title, count, open, toggled, list) {
+  const d = h("details", { open, ontoggle: () => toggled?.(d.open) }, h("summary", h("b", title || "Thread"), ` ${count === 1 ? "1 message" : `${count} messages`}`), list);
+  return h("li.thread", d);
 }
 
 // ---------- the name in the top bar ----------

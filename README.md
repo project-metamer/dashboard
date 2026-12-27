@@ -32,9 +32,9 @@ The AI use page lists what the AI was used for, by stage and by planning, execut
 The tracker can hold a copy of the planning chat and publish the parts its owner approves.
 
 - `chat-record.json`, in the data folder, keeps every message exactly as the chat service returned it, with a SHA-256 checksum for each. The programs never change it, and they refuse to publish if a message no longer matches its checksum.
-- `chat-review.json` says what to hold back: whole messages, or some words in one. Nothing is published until the owner clicks Approve on the Chat record page. New messages, and messages edited after approval, wait for another look.
+- `chat-review.json` says what to hold back: whole messages, some words in one, or the name of an attached file. A thread's title is published only if its first message is. Nothing is published until the owner clicks Approve on the Chat record page. New messages, and messages edited after approval, wait for another look.
 - Viewers see a marker wherever something was held back. Message text is only ever set as plain text, so nothing in it can run.
-- To add messages: `go run ./cmd/chatrecord -data <data folder> page.json`, where `page.json` is a saved page of the chat.
+- To add messages: `go run ./cmd/chatrecord -data <data folder> page.json`, where `page.json` is a saved page of the main chat, of one thread, or of the thread list with its titles. Add as many pages as you like at once.
 
 `tracker/chat_test.go` checks that held back and unapproved words never reach the files.
 
