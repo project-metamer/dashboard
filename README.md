@@ -29,7 +29,9 @@ The AI use page lists what the AI was used for, by stage and by planning, execut
 
 ## The chat record
 
-The tracker can hold a copy of the planning chat and publish the parts its owner approves.
+The tracker can hold a copy of the planning chat. It is a private page in the app, and **the website has no chat page**. Publishing leaves the chat out whatever the data folder says.
+
+To bring the page back, set `chatFrom` in `tracker/chat.go` to that day's date and build again. Approvals given before that date do not count, so the owner has to approve the record again. The rest of this section then applies in full.
 
 - `chat-record.json`, in the data folder, keeps every message exactly as the chat service returned it, with a SHA-256 checksum for each. The programs never change it, and they refuse to publish if a message no longer matches its checksum.
 - `chat-review.json` says what to hold back: whole messages, some words in one, or the name of an attached file. A thread's title is published only if its first message is. Nothing is published until the owner clicks Approve on the Chat record page. New messages, and messages edited after approval, wait for another look.

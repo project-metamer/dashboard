@@ -26,6 +26,13 @@ const (
 	reviewFile = "chat-review.json"
 )
 
+// chatFrom decides whether the chat record may be on the website. While it is
+// empty the site has no chat page, and nothing in the data folder can change
+// that. To bring the page back, set it to that day's date, such as
+// "2027-06-01". Only approvals given on or after that day count, so the owner
+// looks over the whole record again first.
+var chatFrom = ""
+
 type chatRecord struct {
 	Format int    `json:"format"`
 	About  string `json:"about"`
@@ -93,6 +100,11 @@ type chatMark struct {
 	Approved string `json:"approved,omitempty"`
 }
 
+// counts reports whether the owner's approval still lets the message out.
+func (k *chatMark) counts() bool {
+	return chatFrom != "" && k.Approved >= chatFrom
+}
+
 // ChatPiece is a run of text. A cut one is held back.
 type ChatPiece struct {
 	Text string `json:"text,omitempty"`
@@ -133,6 +145,8 @@ type Chat struct {
 	Rev    int        `json:"rev"`
 	Copied string     `json:"copied"`
 	Lines  []ChatLine `json:"lines"`
+	// OnSite says the website may have a chat page.
+	OnSite bool `json:"onSite"`
 }
 
 func sum(s string) string {
@@ -262,7 +276,7 @@ func (s *Store) readChat() (*chatRecord, *chatReview, error) {
 }
 
 func chatView(rec *chatRecord, rev *chatReview, owner string) *Chat {
-	c := &Chat{Rev: rev.Rev, Copied: rec.Copied, Lines: []ChatLine{}}
+	c := &Chat{Rev: rev.Rev, Copied: rec.Copied, Lines: []ChatLine{}, OnSite: chatFrom != ""}
 	asked := map[string]*notice{}
 	replies := map[string][]ChatLine{}
 	for _, m := range rec.Messages {
@@ -299,7 +313,7 @@ func chatView(rec *chatRecord, rev *chatReview, owner string) *Chat {
 		// A mark made for other words does not count.
 		if k := rev.Marks[m.ID]; k != nil && k.Of == r.judged() {
 			if p, ok := cutUp(text, names, k.Cuts); ok {
-				l.Pieces, l.Cuts, l.MarkedBy, l.Why, l.Check, l.Approved = p, k.Cuts, k.By, k.Why, k.Check, k.Approved != ""
+				l.Pieces, l.Cuts, l.MarkedBy, l.Why, l.Check, l.Approved = p, k.Cuts, k.By, k.Why, k.Check, k.counts()
 				l.State = "hold"
 				if k.Show {
 					l.State = "show"
@@ -350,6 +364,15 @@ func (s *Store) chat() (*Chat, error) {
 	return chatView(rec, rev, d.Owner), nil
 }
 
+// siteChat is the record for the website. It is nil, without reading any
+// file, while the chat is off the site.
+func (s *Store) siteChat() (*Chat, error) {
+	if chatFrom == "" {
+		return nil, nil
+	}
+	return s.Chat()
+}
+
 // ChatOp is one change to what may be public.
 type ChatOp struct {
 	Op   string `json:"op"`
@@ -377,6 +400,9 @@ func (s *Store) DoChat(o ChatOp) (*Chat, error) {
 	now := chatView(rec, rev, d.Owner)
 	switch o.Op {
 	case "approve":
+		if chatFrom == "" {
+			return nil, errors.New("the chat record is not part of the website")
+		}
 		// Only what the owner was looking at can be approved.
 		if o.Rev != rev.Rev {
 			return nil, errors.New("the record changed while you were looking. Check it again, then approve")
@@ -501,7 +527,7 @@ func withoutCuts(in []ChatPiece) (out []ChatPiece, left bool) {
 
 // public returns nil until the owner has approved something.
 func (c *Chat) public(owner string) *publicChat {
-	if c == nil || !slices.ContainsFunc(c.Lines, func(l ChatLine) bool { return l.Approved }) {
+	if c == nil || !c.OnSite || !slices.ContainsFunc(c.Lines, func(l ChatLine) bool { return l.Approved }) {
 		return nil
 	}
 	out := &publicChat{Owner: owner}

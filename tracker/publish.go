@@ -33,7 +33,7 @@ func (s *Store) Publish(ctx context.Context, web fs.FS) (*Doc, error) {
 	if d.Publish == nil || d.Publish.Repo == "" {
 		return nil, errors.New("no repository is set for the website")
 	}
-	c, err := s.Chat()
+	c, err := s.siteChat()
 	if err != nil {
 		return nil, err
 	}

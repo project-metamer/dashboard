@@ -279,11 +279,11 @@ function publicPage() {
     h("section.stack.wide",
       h("fieldset", h("legend", "Prices"), [[true, "Show planned and paid prices"], [false, "Leave out every price"]].map(([v, t]) =>
         h("label.choice", h("input", { type: "radio", name: "prices", checked: doc.settings.publicPrices === v, onchange: () => op({ op: "settings", set: { ...doc.settings, publicPrices: v } }) }), t))),
-      chat && h("div.stack", h("h2", "Chat record"), h("p.soft", chat.lines.some(l => l.approved) ? "Approved. It goes online with the rest." : "Not approved, so nothing from the chat will be published."), h("div", h("button", { onclick: () => go("chat") }, "Look it over"))),
+      chat?.onSite && h("div.stack", h("h2", "Chat record"), h("p.soft", chat.lines.some(l => l.approved) ? "Approved. It goes online with the rest." : "Not approved, so nothing from the chat will be published."), h("div", h("button", { onclick: () => go("chat") }, "Look it over"))),
       h("div.stack", h("h2", `Private decisions and questions: ${hidden.length}`),
         hidden.length ? h("ul.list", hidden.map(x => h("li", h("h3", x.text), sharing(x.id, false)))) : h("p.soft", "Everything on the Decisions page is public. New ones start private."))),
     h("section.stack", h("h2", "Never published"),
-      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`, "Chat messages you have not approved, and the words you hold back", "AI use you have not chosen to show"].map(t => h("li", t)))))];
+      h("ul.stack", ["Your notes and parked thoughts", "The record of what happened, and exact times", "Why you set a step aside", `Steps you added yourself (${own} now)`, chat?.onSite ? "Chat messages you have not approved, and the words you hold back" : "The saved chat", "AI use you have not chosen to show"].map(t => h("li", t)))))];
 }
 
 // ---------- Chat record ----------
@@ -317,7 +317,8 @@ function chatTree() {
 }
 function chatItem(l) {
   const act = (o, said, text) => () => chatOp({ op: o, id: l.id, text }, said);
-  const state = l.state === "new" ? "Not looked at yet. It stays private." : l.state === "hold" ? `Viewers see "Removed by ${doc.owner}".` : l.cuts?.length ? `Viewers see "removed by ${doc.owner}" in place of the crossed-out words.` : "Viewers see all of it.";
+  const see = chat.onSite ? "Viewers see" : "Viewers would see";
+  const state = l.state === "new" ? "Not looked at yet. It stays private." : l.state === "hold" ? `${see} "Removed by ${doc.owner}".` : l.cuts?.length ? `${see} "removed by ${doc.owner}" in place of the crossed-out words.` : `${see} all of it.`;
   const who = l.markedBy && (l.markedBy === "Claude" ? "Claude's suggestion" : `${l.markedBy}'s choice`);
   const li = entry(l, { when: when(l.at) + (threadName(l) && showing !== "all" ? `, in the thread "${threadName(l)}"` : ""), cut: p => h("mark", p.text), tools: [
     h("p.state", state), who && h("p.by", `${who}${l.why ? ": " + l.why : ""}.${l.approved ? " Approved." : ""}`),
@@ -325,7 +326,7 @@ function chatItem(l) {
     l.state === "show" && l.files?.some(f => !f.cut) && h("div.row", l.files.filter(f => !f.cut).map(f => h("button.quiet", { onclick: act("cut", "That file name is held back.", f.text) }, `Hold back the name "${short(f.text)}"`))),
     h("div.row",
       l.check && h("button.main", { onclick: act("checked", "Kept as it is.") }, "Keep it like this"),
-      (l.state !== "show" || l.cuts?.length > 0) && h("button", { onclick: act("show", "Viewers will see all of it.") }, "Show all of it"),
+      (l.state !== "show" || l.cuts?.length > 0) && h("button", { onclick: act("show", "None of it is held back.") }, "Show all of it"),
       l.state !== "hold" && h("button", { onclick: act("hold", "Held back.") }, "Hold all of it back"),
       h("button.quiet", { onmousedown: e => e.preventDefault(), onclick: () => { const t = selectedIn(l.id); if (t.trim()) chatOp({ op: "cut", id: l.id, text: t }, "Those words are held back."); else { toast = { text: "Select some words in this message first, then click that button." }; drawToast(); } } }, "Hold back the words I select"))] });
   li.dataset.words = l.id;
@@ -340,9 +341,9 @@ function chatPage() {
   const list = lists[showing][1], fresh = all.filter(l => l.state === "new").length;
   return h("div.chat",
     h("div.head", h("h1", "Chat record"),
-      h("p", `${all.length} messages, threads included, are saved word for word on this computer. ${ok ? `${ok} are approved for the website.` : "None are approved for the website, so nothing from the chat is public."}`),
-      h("p.soft", "Approving changes nothing online until you click Publish now. After that, treat it as permanent: people can copy it, and old versions stay visible on GitHub.")),
-    h("div.row.first",
+      h("p", `${all.length} messages, threads included, are saved word for word on this computer. ${!chat.onSite ? "This page is private. The chat is not part of the website, and publishing cannot put it there." : ok ? `${ok} are approved for the website.` : "None are approved for the website, so nothing from the chat is public."}`),
+      h("p.soft", !chat.onSite ? "What you choose to hold back is kept, in case the chat goes on the website later. You would look it over and approve it again first." : "Approving changes nothing online until you click Publish now. After that, treat it as permanent: people can copy it, and old versions stay visible on GitHub.")),
+    chat.onSite && h("div.row.first",
       ok < all.length - fresh && h("button.main.big", { onclick: () => chatOp({ op: "approve" }, "Approved. It goes online the next time you publish.") }, "Approve for the website"),
       ok > 0 && h("a.button.big", { href: PREVIEW + "chat.html", target: "_blank", rel: "noreferrer", onclick: openOutside(PREVIEW + "chat.html") }, "See what viewers get"),
       ok > 0 && h("button.quiet", { onclick: () => chatOp({ op: "withdraw" }, "Approval taken back. Publish to take it off the website.") }, "Take the approval back")),

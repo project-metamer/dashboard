@@ -32,7 +32,7 @@ func Handler(s *Store, web fs.FS) http.Handler {
 			reply(w, nil, err)
 			return
 		}
-		c, err := s.Chat()
+		c, err := s.siteChat()
 		if err != nil {
 			reply(w, nil, err)
 			return

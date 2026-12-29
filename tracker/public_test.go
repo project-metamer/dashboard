@@ -48,8 +48,8 @@ func TestPrivateTextNeverPublished(t *testing.T) {
 		}
 		return nil
 	})
-	if n != 11 {
-		t.Errorf("%d files published, want 11", n)
+	if n != 9 {
+		t.Errorf("%d files published, want 9", n)
 	}
 	// Making one item public publishes that item and only that item.
 	d := do(t, s, Op{Op: "public", ID: "result-1-0", On: true})

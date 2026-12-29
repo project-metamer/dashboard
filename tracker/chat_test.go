@@ -32,7 +32,15 @@ func msg(id, author, body string) map[string]any {
 	return map[string]any{"id": id, "created_at": "2026-01-02T03:04:0" + id[1:] + "Z", "author": author, "body": body}
 }
 
+// chatOnSite lets the website have a chat page during one test.
+func chatOnSite(t *testing.T, from string) {
+	old := chatFrom
+	chatFrom = from
+	t.Cleanup(func() { chatFrom = old })
+}
+
 func chatStore(t *testing.T) *Store {
+	chatOnSite(t, "2000-01-01")
 	s := open(t, filepath.Join(t.TempDir(), "data"))
 	b := msg("m3", "agent", `{"kind":"notice","text":"Started.","session":"SECRET-INTERNAL"}`)
 	b["attached_outputs"] = []map[string]string{{"filename": "plan.pdf", "ref": "/SECRET-PATH/plan.pdf"}}
@@ -58,7 +66,7 @@ func everything(t *testing.T, s *Store) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := s.Chat()
+	c, err := s.siteChat()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,6 +145,7 @@ func TestChatWithdrawnFileIsRemoved(t *testing.T) {
 }
 
 func TestChatRecordIsExact(t *testing.T) {
+	chatOnSite(t, "2000-01-01")
 	s := open(t, filepath.Join(t.TempDir(), "data"))
 	odd := "a\x00b\r\n\t <script>alert(1)</script> & \u2028 🎄 \"q\" \\ λ₀  "
 	if _, _, err := s.AddChat(page(t, msg("m1", "user", odd))); err != nil {
@@ -265,5 +274,50 @@ func TestThreads(t *testing.T) {
 	}
 	if _, _, err := s.AddChat(pageOf(t, map[string]any{"thread_id": "gone", "messages": []map[string]any{msg("m5", "user", "x")}}, 1)); err == nil {
 		t.Error("accepted a thread whose first message is missing")
+	}
+}
+
+func TestChatIsOffTheSite(t *testing.T) {
+	if chatFrom != "" {
+		t.Skip("the chat is on the site")
+	}
+	s := chatStore(t)
+	c := chatDo(t, s, ChatOp{Op: "show", ID: "m3"})
+	chatDo(t, s, ChatOp{Op: "approve", Rev: c.Rev})
+	dir, err := s.SavePublic(pages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Everything is approved and already in the folder. Now the chat goes off.
+	chatFrom = ""
+	if _, err := s.SavePublic(pages); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range chatPages {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Errorf("%s is still there", name)
+		}
+	}
+	if got := everything(t, s); strings.Contains(got, "Started.") || strings.Contains(got, `"chat"`) || strings.Contains(got, "chat.json") {
+		t.Error("the site still has the chat")
+	}
+	for _, name := range chatPages {
+		w := httptest.NewRecorder()
+		Handler(s, pages).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/preview/"+name, nil))
+		if w.Code != http.StatusNotFound {
+			t.Errorf("the preview has %s", name)
+		}
+	}
+	if _, err := s.DoChat(ChatOp{Op: "approve", Rev: c.Rev + 1}); err == nil {
+		t.Error("the chat could be approved")
+	}
+	// The private page still works, and keeps its marks.
+	if c, err := s.Chat(); err != nil || c.OnSite || c.Lines[2].State != "show" {
+		t.Errorf("%+v %v", c, err)
+	}
+	// Coming back needs a new approval.
+	chatFrom = "2999-01-01"
+	if got := everything(t, s); strings.Contains(got, "Started.") {
+		t.Error("an old approval counted")
 	}
 }

@@ -15,7 +15,8 @@ import (
 // that is not listed here cannot reach a published file: parked thoughts,
 // history, step notes, reasons for setting a step aside, steps the owner
 // added, and exact times all stay out. The chat record has its own list, in
-// chat.go, and needs the owner's approval first.
+// chat.go. It is off the site unless chatFrom there is set, and then it
+// still needs the owner's approval.
 
 type publicDoc struct {
 	Project   string           `json:"project"`
@@ -183,9 +184,14 @@ const headers = `/*
   Referrer-Policy: no-referrer
 /state.json
   Cache-Control: no-cache
-/chat.json
+`
+
+const chatHeaders = `/chat.json
   Cache-Control: no-cache
 `
+
+// chatPages are the files that exist only while the chat is on the site.
+var chatPages = []string{"chat.html", "chat.js", "chat.json"}
 
 // PublicFiles returns the whole public site, by file name.
 func PublicFiles(d *Doc, c *Chat, web fs.FS, now time.Time) (map[string][]byte, error) {
@@ -193,8 +199,6 @@ func PublicFiles(d *Doc, c *Chat, web fs.FS, now time.Time) (map[string][]byte, 
 	for name, from := range map[string]string{
 		"index.html":           "public/index.html",
 		"public.js":            "public/public.js",
-		"chat.html":            "public/chat.html",
-		"chat.js":              "public/chat.js",
 		"shared.js":            "shared.js",
 		"style.css":            "style.css",
 		"icon.svg":             "icon.svg",
@@ -210,6 +214,14 @@ func PublicFiles(d *Doc, c *Chat, web fs.FS, now time.Time) (map[string][]byte, 
 	site, chat := public(d, now), c.public(d.Owner)
 	if chat != nil {
 		site.Chat = true
+		for _, name := range []string{"chat.html", "chat.js"} {
+			b, err := fs.ReadFile(web, "public/"+name)
+			if err != nil {
+				return nil, err
+			}
+			files[name] = b
+		}
+		files["_headers"] = []byte(headers + chatHeaders)
 		b, err := json.MarshalIndent(chat, "", " ")
 		if err != nil {
 			return nil, err
@@ -231,7 +243,7 @@ func (s *Store) SavePublic(web fs.FS) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	c, err := s.Chat()
+	c, err := s.siteChat()
 	if err != nil {
 		return "", err
 	}
@@ -256,8 +268,11 @@ func writeSite(d *Doc, c *Chat, web fs.FS, dir string, now time.Time) error {
 		return err
 	}
 	// A chat record that was taken back must not stay from last time.
-	if files["chat.json"] == nil {
-		if err := os.Remove(filepath.Join(dir, "chat.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	for _, name := range chatPages {
+		if files[name] != nil {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}

@@ -4,5 +4,3 @@
   Referrer-Policy: no-referrer
 /state.json
   Cache-Control: no-cache
-/chat.json
-  Cache-Control: no-cache
